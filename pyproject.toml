@@ -1,6 +1,6 @@
 [project]
 name = "shikigon-brain"
-version = "0.1.23"
+version = "0.1.24"
 description = "Shikigon's brain: a Cosmergon agent that wants to play."
 requires-python = ">=3.11"
 license = { text = "MIT" }
@@ -50,7 +50,9 @@ dependencies = [
     #   limit of time for the whole download and no redirect body read (0.37.1); the
     #   [dashboard] extra brings websockets, which the view in characters needs (cos20 #853).
     #   0.35.0 brought the place of the picture's window that brain/pov_follow.py reads (#799).
-    "cosmergon-agent[dashboard]>=0.39.0",
+    # >=0.40.0: the HUD of the 3D picture is readable (cosmergon-pov v0.1.0-pre.5): two lines on
+    #   panels in the dashboard's font; rubble where a wall or a tower was blown (cos20 #799, #923).
+    "cosmergon-agent[dashboard]>=0.40.0",
     # >=2.5.0: whatever the persona, the tree keeps what the agent owns: it guards a field of
     #   its own under claim, heals holes, buys a shield where the world offers one, never in
     #   the arena; it reads under_claim/hole_count, so it needs SDK >=0.38.0 (cos20 #624).

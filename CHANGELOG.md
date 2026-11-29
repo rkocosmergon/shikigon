@@ -2,6 +2,18 @@
 
 What changed for someone who uses Shikigon. Newest first.
 
+## 0.1.24 (2026-11-29)
+
+- **The HUD of the 3D picture is readable.** One line top right, where your marauder is
+  (`level 14 · cube 9 3 1`), and one bottom right, what it does (`collecting · on the way to
+  loot`) or, for a few seconds, what happens to it. Each lies on a half transparent panel in the
+  terminal's font (JetBrains Mono) and the dashboard's colours. Before, the lines were drawn in
+  the game's small font straight onto the picture and could not be read on a bright sky.
+- **A blown wall and a blown tower show as low rubble** one sees and walks across, and bombs,
+  mega bombs and mines lie in the field.
+- Both need `cosmergon-pov` v0.1.0-pre.5 (Cosmergon terminal 0.40.0); a picture installed already
+  stays, `cosmergon --install-view` in the plugin's environment fetches the new one.
+
 ## 0.1.23 (2026-11-29)
 
 - **The 3D picture has a HUD.** Top left what your marauder does, top right where it is (level,
