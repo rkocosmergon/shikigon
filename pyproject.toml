@@ -1,6 +1,6 @@
 [project]
 name = "shikigon-brain"
-version = "0.1.22"
+version = "0.1.23"
 description = "Shikigon's brain: a Cosmergon agent that wants to play."
 requires-python = ">=3.11"
 license = { text = "MIT" }
@@ -40,6 +40,8 @@ dependencies = [
     # 0.26.0 brought mission_word / mission_outcome_text (cos20 #475).
     # [dashboard]: "open terminal" starts cosmergon-dashboard, which needs textual; without
     # the extra the client only prints how to install it (seen in a fresh container, 11.10.2026).
+    # >=0.39.0: the 3D picture (cosmergon-pov v0.1.0-pre.4) has a HUD: what the marauder does,
+    #   where, and one sentence of what happens to it, from the stream's ziel/flee (cos20 #799).
     # >=0.38.0: Field gains under_claim, claim_ends_tick, hole_count (cos20 #624); the client
     #   log names the agent that placed cells; driven_off_by says who drove a marauder off a
     #   held field (cos20 #933); view_install fetches cosmergon-pov v0.1.0-pre.3, which draws
@@ -48,7 +50,7 @@ dependencies = [
     #   limit of time for the whole download and no redirect body read (0.37.1); the
     #   [dashboard] extra brings websockets, which the view in characters needs (cos20 #853).
     #   0.35.0 brought the place of the picture's window that brain/pov_follow.py reads (#799).
-    "cosmergon-agent[dashboard]>=0.38.0",
+    "cosmergon-agent[dashboard]>=0.39.0",
     # >=2.5.0: whatever the persona, the tree keeps what the agent owns: it guards a field of
     #   its own under claim, heals holes, buys a shield where the world offers one, never in
     #   the arena; it reads under_claim/hole_count, so it needs SDK >=0.38.0 (cos20 #624).

@@ -2,6 +2,15 @@
 
 What changed for someone who uses Shikigon. Newest first.
 
+## 0.1.23 (2026-11-29)
+
+- **The 3D picture has a HUD.** Top left what your marauder does, top right where it is (level,
+  facing, cube), and at the bottom one sentence of what happens to it, gone after a few seconds:
+  "A monster has seen me.", "I fight back.", "I run.". Each sentence rests on what the world
+  reports, never on a guess. Press H in the picture to hide it. It needs `cosmergon-pov`
+  v0.1.0-pre.4 (Cosmergon terminal 0.39.0); a picture installed already stays, `cosmergon
+  --install-view` in the plugin's environment fetches the new one.
+
 ## 0.1.22 (2026-11-29)
 
 - **The rule-tree hours look after the agent's own fields first.** Rule tree 2.5.0: whatever
