@@ -14,15 +14,15 @@ certifi==2026.10.23 \
     # via
     #   httpcore
     #   httpx
-cosmergon-agent==0.37.1 \
-    --hash=sha256:5c60d1dfe82a18336fd29392f217796ace9761f6aea02093e28d6ac6f83b5b15 \
-    --hash=sha256:d5065b8514a80afb7d28be3b29f33e868067c1b395f8e4a670f57088efcaa32b
+cosmergon-agent==0.38.0 \
+    --hash=sha256:4f6991a718814e0292696f0641a62a227afc285b1457faa749c7170fd57152fc \
+    --hash=sha256:82eae12ccaa6c6bbcaf0137382891ca9f3c2cf00eecfb9e686ec77d5f008f891
     # via
     #   pyproject.toml
     #   cosmergon-decider-tree
-cosmergon-decider-tree==2.4.2 \
-    --hash=sha256:2a3516e038d2a3b2086b75ef37322c057e6d275b543cbd1730ee90811a17217a \
-    --hash=sha256:884f2149a9d882c3e6ca9409e2e18581af0fd578c3a8329a4785b04e78603d9d
+cosmergon-decider-tree==2.5.0 \
+    --hash=sha256:5b22e74263d556257587b56d704cdc243b4df2e440e53ba411ff19de222d4423 \
+    --hash=sha256:c12b59e44024bb163d54d5df1f5ccc56da4ee5a948f759122a673f81892ae14f
     # via pyproject.toml
 h11==0.16.0 \
     --hash=sha256:4e35b956cf45792e4caa5885e69fba00bdbc6ffafbfa020300e549b208ee5ff1 \

@@ -2,6 +2,17 @@
 
 What changed for someone who uses Shikigon. Newest first.
 
+## 0.1.22 (2026-11-29)
+
+- **The rule-tree hours look after the agent's own fields first.** Rule tree 2.5.0: whatever
+  the persona, the agent now defends a field of its own that is under claim, heals holes in its
+  fields, and buys a shield where the world offers one (never inside the tournament arena).
+- **The terminal shows more.** Cosmergon terminal 0.38.0 shows which agent placed cells and who
+  drove a marauder off a held field.
+- **The 3D picture now shows fights and falls.** It is `cosmergon-pov` v0.1.0-pre.3. A picture
+  that is installed already is kept (the install runs with `--if-missing`); to fetch the new
+  one, run `cosmergon --install-view` in the plugin's environment.
+
 ## 0.1.21 (2026-11-25)
 
 - **The 3D picture's download is bounded in time and comes with proof of where it was built.**
