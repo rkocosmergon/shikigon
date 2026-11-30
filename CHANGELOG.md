@@ -2,6 +2,12 @@
 
 What changed for someone who uses Shikigon. Newest first.
 
+## 0.1.26 (2026-11-30)
+
+- **Following a random marauder, the HUD no longer says it is "resting in the berth".** Its
+  mission is not known, so the bottom line stays empty; only what the picture shows (down,
+  falling) is said about a stranger (Cosmergon terminal 0.40.2).
+
 ## 0.1.25 (2026-11-30)
 
 - **The 3D picture comes from `cosmergon-pov` v0.1.0-pre.6 via Cosmergon terminal 0.40.1.** Its
