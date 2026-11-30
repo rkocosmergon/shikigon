@@ -2,6 +2,14 @@
 
 What changed for someone who uses Shikigon. Newest first.
 
+## 0.1.25 (2026-11-30)
+
+- **The 3D picture comes from `cosmergon-pov` v0.1.0-pre.6 via Cosmergon terminal 0.40.1.** Its
+  themes now come with the installation; before, only a file copied by hand showed the theme.
+  A thing whose picture is missing is left out instead of ending the program.
+- **The HUD's line of what your Marauder does shows only while the camera is on your own
+  Marauder**, so it no longer describes a body you are not looking at.
+
 ## 0.1.24 (2026-11-29)
 
 - **The HUD of the 3D picture is readable.** One line top right, where your marauder is
