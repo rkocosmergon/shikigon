@@ -2,6 +2,12 @@
 
 What changed for someone who uses Shikigon. Newest first.
 
+## 0.1.28 (2026-11-30)
+
+- **A door's gate sinks into the floor while a marauder of the field's owner touches it**, and
+  rises again when it has gone. Only the owner's marauders pass a door; before, they walked
+  through the bars (Cosmergon terminal 0.42.0, 3D picture cosmergon-pov v0.1.0-pre.8).
+
 ## 0.1.27 (2026-11-30)
 
 - **The door in the middle of a standing wall is drawn as a gate of bars.** Before it looked
