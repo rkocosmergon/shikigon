@@ -139,10 +139,15 @@ AGENTS: dict[str, dict[str, Any]] = {
         # 1.6.1 (read 25.11.2026 against 1.6.0, cos20 #492): ``system-prompt.ts``, ``cli/args.ts``
         # and ``resource-loader.ts`` unchanged; ``main.ts`` changes one comment of the interactive
         # first-time setup; ``print-mode.ts`` handles SIGHUP on Windows too (Linux as before).
+        # 1.7.0 (read 30.11.2026 against 1.6.1, cos20 #492): ``system-prompt.ts``,
+        # ``resource-loader.ts`` and ``print-mode.ts`` unchanged; ``cli/args.ts`` keeps the
+        # restriction flags as typed for a terminal's resume command (interactive only) and
+        # documents ``--agent-dir``; ``main.ts`` applies ``--agent-dir`` (not given here) and
+        # takes a resume token for the interactive mode. The print call is unchanged.
         # Each read at its tag; a later release, a patch one too, is asked only once it is
         # read and named here (cos20 #492, eighth review, finding 4).
         "version": ["pi", "--offline", "--version"],
-        "versions": ("1.2.0", "1.3.0", "1.4.0", "1.5.0", "1.5.2", "1.6.0", "1.6.1"),
+        "versions": ("1.2.0", "1.3.0", "1.4.0", "1.5.0", "1.5.2", "1.6.0", "1.6.1", "1.7.0"),
         "model_flag": ["--model", "{model}"],
         "sign_in": ["pi"],  # its sign-in is "/login" inside pi
         "models": ["pi", "--offline", "--list-models"],

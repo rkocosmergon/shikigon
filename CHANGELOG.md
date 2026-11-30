@@ -7,6 +7,9 @@ What changed for someone who uses Shikigon. Newest first.
 - **Following a random marauder, the HUD no longer says it is "resting in the berth".** Its
   mission is not known, so the bottom line stays empty; only what the picture shows (down,
   falling) is said about a stranger (Cosmergon terminal 0.40.2).
+- **pi 1.7.0 is asked.** Read at its source against 1.6.1: the system prompt, the files it puts
+  into the prompt and the print mode are unchanged; the new resume flags and `--agent-dir`
+  concern only its interactive mode and are not used here.
 
 ## 0.1.25 (2026-11-30)
 
