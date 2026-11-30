@@ -2,6 +2,13 @@
 
 What changed for someone who uses Shikigon. Newest first.
 
+## 0.1.27 (2026-11-30)
+
+- **The door in the middle of a standing wall is drawn as a gate of bars.** Before it looked
+  like open ground, like a breach; it opens only for the field owner's marauder. Rubble and the
+  stump of a tower are ragged heaps one sees from ten cells away instead of a flat strip
+  (Cosmergon terminal 0.41.0, 3D picture cosmergon-pov v0.1.0-pre.7).
+
 ## 0.1.26 (2026-11-30)
 
 - **Following a random marauder, the HUD no longer says it is "resting in the berth".** Its
