@@ -2,6 +2,14 @@
 
 What changed for someone who uses Shikigon. Newest first.
 
+## 0.1.29 (2026-12-02)
+
+- **Fetching the 3D picture ends after its stated time, whatever the server does.** The limit for
+  the whole download (600 s) was checked only between reads, so a server that sent a byte now
+  and then, or was slow to connect or to send its headers, could keep the fetch running past it.
+  It is now kept on the caller's clock (Cosmergon terminal 0.42.1; found by the marketplace
+  review).
+
 ## 0.1.28 (2026-11-30)
 
 - **A door's gate sinks into the floor while a marauder of the field's owner touches it**, and

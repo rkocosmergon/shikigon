@@ -14,9 +14,9 @@ certifi==2026.10.23 \
     # via
     #   httpcore
     #   httpx
-cosmergon-agent==0.42.0 \
-    --hash=sha256:21c02121b257c63306d21a470469a48e5f020884642452d33a86ec0eafca66ca \
-    --hash=sha256:74721af53cd426d30e18a632769077d34d56df8754f01a29f428905b12d6e349
+cosmergon-agent==0.42.1 \
+    --hash=sha256:5d3dfdc4e2659a65f418f6e1771265a7a5b3ae0ad03bb53d8c1f4c8b170c31e2 \
+    --hash=sha256:95b843b75dfd97cc7df87d855a7d72a3f9029a9b87da3eacb9b343faa88dcfb6
     # via
     #   pyproject.toml
     #   cosmergon-decider-tree
