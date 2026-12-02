@@ -2,6 +2,14 @@
 
 What changed for someone who uses Shikigon. Newest first.
 
+## 0.1.31 (2026-12-02)
+
+- **A hole in the floor can be seen, and so can a shot.** In the 3D picture a hole is now a pit
+  with a broken edge and a low rim of rubble on some of its edges; before, its edge had no
+  thickness and could hardly be told from the ground. The trace of a shot is five points wide
+  instead of one (Cosmergon terminal 0.43.0, 3D program v0.1.0-pre.9; run the fetch of the 3D
+  picture once to get the new program).
+
 ## 0.1.30 (2026-12-02)
 
 - **A door of any size stays within the field.** The gate that sinks for the owner counted over

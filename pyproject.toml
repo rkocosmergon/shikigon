@@ -1,6 +1,6 @@
 [project]
 name = "shikigon-brain"
-version = "0.1.30"
+version = "0.1.31"
 description = "Shikigon's brain: a Cosmergon agent that wants to play."
 requires-python = ">=3.11"
 license = { text = "MIT" }
@@ -61,7 +61,9 @@ dependencies = [
     #   the HUD's activity line follows the camera.
     # >=0.40.0: the HUD of the 3D picture is readable (cosmergon-pov v0.1.0-pre.5): two lines on
     #   panels in the dashboard's font; rubble where a wall or a tower was blown (cos20 #799, #923).
-    "cosmergon-agent[dashboard]>=0.42.2",
+    # >=0.43.0: the 3D picture pre.9, a hole in the floor has a broken edge and a rim of rubble,
+    #   a shot's trace is five points wide (cos20 #969, #831).
+    "cosmergon-agent[dashboard]>=0.43.0",
     # >=2.5.0: whatever the persona, the tree keeps what the agent owns: it guards a field of
     #   its own under claim, heals holes, buys a shield where the world offers one, never in
     #   the arena; it reads under_claim/hole_count, so it needs SDK >=0.38.0 (cos20 #624).
