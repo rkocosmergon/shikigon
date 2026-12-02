@@ -1,6 +1,6 @@
 [project]
 name = "shikigon-brain"
-version = "0.1.29"
+version = "0.1.30"
 description = "Shikigon's brain: a Cosmergon agent that wants to play."
 requires-python = ">=3.11"
 license = { text = "MIT" }
@@ -50,6 +50,8 @@ dependencies = [
     #   limit of time for the whole download and no redirect body read (0.37.1); the
     #   [dashboard] extra brings websockets, which the view in characters needs (cos20 #853).
     #   0.35.0 brought the place of the picture's window that brain/pov_follow.py reads (#799).
+    # >=0.42.2: a wall's door in the world's answer is cut to the field before the sinking gate
+    #   counts over it (cos20 #492).
     # >=0.42.1: view_install keeps the limit of time for a whole download on the caller's clock,
     #   also while connecting and in the headers (marketplace review of ad47461, cos20 #492).
     # >=0.42.0: a door's gate sinks while the owner's marauder touches it (cosmergon-pov pre.8).
@@ -59,7 +61,7 @@ dependencies = [
     #   the HUD's activity line follows the camera.
     # >=0.40.0: the HUD of the 3D picture is readable (cosmergon-pov v0.1.0-pre.5): two lines on
     #   panels in the dashboard's font; rubble where a wall or a tower was blown (cos20 #799, #923).
-    "cosmergon-agent[dashboard]>=0.42.1",
+    "cosmergon-agent[dashboard]>=0.42.2",
     # >=2.5.0: whatever the persona, the tree keeps what the agent owns: it guards a field of
     #   its own under claim, heals holes, buys a shield where the world offers one, never in
     #   the arena; it reads under_claim/hole_count, so it needs SDK >=0.38.0 (cos20 #624).

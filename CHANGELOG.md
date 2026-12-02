@@ -2,6 +2,13 @@
 
 What changed for someone who uses Shikigon. Newest first.
 
+## 0.1.30 (2026-12-02)
+
+- **A door of any size stays within the field.** The gate that sinks for the owner counted over
+  the whole door as the world's answer named it; a door far larger than the field could hold
+  every picture up. The door is now cut to the field where the answer is read (Cosmergon
+  terminal 0.42.2; found in our own review before this version).
+
 ## 0.1.29 (2026-12-02)
 
 - **Fetching the 3D picture ends after its stated time, whatever the server does.** The limit for
