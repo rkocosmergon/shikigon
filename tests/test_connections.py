@@ -401,7 +401,7 @@ def test_a_key_comes_in_on_stdin_and_is_kept_for_the_owner_only(
     monkeypatch.setattr(sys, "stdin", io.StringIO(line))
     assert brain.advisor_command(brain.load_config(), "key", []) == {"ok": True}
     path = brain.state_dir() / "advisor_key"
-    assert json.loads(path.read_text()) == {"origin": "http://x:80", "key": "sk-secret"}
+    assert json.loads(path.read_text()) == {"base": "http://x:80/v1", "key": "sk-secret"}
     assert stat.S_IMODE(path.stat().st_mode) == 0o600
     assert connections.kept_key(brain.state_dir(), "http://x/v1") == "sk-secret"
 

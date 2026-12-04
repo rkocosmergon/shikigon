@@ -68,7 +68,7 @@ def test_the_key_named_in_the_config_goes_only_to_the_address_of_its_section(
     assert len(seen) == 2, "the probe and the question reached the picked address"
     assert all("authorization" not in headers for headers in seen), "without the provider's key"
     # the address of its own section still gets it
-    provider = "https://provider.example/v1/chat/completions"
+    provider = "https://provider.example/v1"
     assert connections.secret_for(home, conf, provider) == "sk-provider"
 
 

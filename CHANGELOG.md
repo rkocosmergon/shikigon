@@ -2,6 +2,16 @@
 
 What changed for someone who uses Shikigon. Newest first.
 
+## 0.1.34 (2026-12-04)
+
+- **A new pi release no longer waits for a new Shikigon.** The world names further pi releases
+  that were read at their source (in its public `game/info`, which Shikigon already reads);
+  Shikigon asks them too. Its own list stays, and the world can only add to it.
+- **A key stays with the address it was typed for, path included.** Until 0.1.33 a key was kept
+  for scheme, host and port; another path on the same server (a second provider behind one proxy)
+  got it too. Now it goes only to the same base address. A key kept by an earlier Shikigon is
+  asked for once more. (marketplace review of 4ba5826)
+
 ## 0.1.33 (2026-12-04)
 
 - **pi 1.8.0 is asked.** The advisor asks pi in the releases we have read at their source; 1.8.0

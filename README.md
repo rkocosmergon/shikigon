@@ -350,7 +350,7 @@ shows **WHO ANSWERS?**, one list:
   next two points). Shikigon asks only the versions of pi it was tried with (1.2.0, 1.3.0, 1.4.0,
   1.5.0, 1.5.2, 1.6.0, 1.6.1, 1.7.0 and 1.8.0; a later release, a patch release too, only once it is read), read from pi before each
   question, from the very file the question then goes to: after an update to another version this list and the panel say so, and the rule
-  tree plays on. OpenCode is not asked from here (since 0.1.13): it puts your
+  tree plays on. The world's public `game/info` may name further releases of pi it has read at their source; Shikigon asks those too, and the world only adds to the list. OpenCode is not asked from here (since 0.1.13): it puts your
   own instruction files (`~/.config/opencode/AGENTS.md`, else `~/.claude/CLAUDE.md`, and the
   `instructions` of your `opencode.json`) into every prompt, with no switch to turn that off, and
   what the model writes can go on to another agent (below, "It writes to other agents"). Any

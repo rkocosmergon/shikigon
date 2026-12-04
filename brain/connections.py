@@ -334,6 +334,7 @@ def agent_env(agent: str) -> dict[str, str]:
 # B2).
 VERSION = re.compile(r"v?(\d{1,4})\.(\d{1,4})\.(\d{1,6})")
 VERSION_S = 10
+LISTING_S = 40.0  # the whole list of an agent's models: its check, the world's list, the call
 
 
 def agent_program(agent: str, run: Callable[..., Any] | None = None,
@@ -360,39 +361,116 @@ def agent_version(agent: str, run: Callable[..., Any] | None = None, path: str |
     return said if int(done.returncode) == 0 and VERSION.fullmatch(said) else ""
 
 
+READ_VERSIONS_SEEN = 50  # entries of the world's list that are looked at, no more
+
+# What the world said about itself the last time it was read (``shikigon_brain.world_info``, the
+# one reader of ``game/info``), kept in memory only. The question of an agent starts far from
+# that reader (``agent_send``); this is how it gets the same answer, without a second request
+# (cos20 #1012).
+_world_info: Any = {}
+
+
+def remember_world(info: Any) -> None:
+    """Keep the world's last ``game/info`` for ``read_versions``, or a function with no argument
+    that reads it when it is needed (``resolve_world``); ``{}`` when it was not read."""
+    global _world_info
+    _world_info = info if isinstance(info, dict) or callable(info) else {}
+
+
+def resolve_world(info: Any) -> Any:
+    """``info`` as an object: a function with no argument is called, and is read as ``{}`` if it
+    raises; anything else stays as it is."""
+    if not callable(info):
+        return info
+    try:
+        return info()
+    except Exception:  # noqa: BLE001 - whatever the reader does, the built-in list stands
+        return {}
+
+
+def last_world_info() -> dict[str, Any]:
+    """The world's ``game/info`` as last read; one kept as a function is called here, once."""
+    global _world_info
+    kept = _world_info
+    if callable(kept):
+        _world_info = {}  # the reader stores what it read; if it fails, nothing stands
+        got = resolve_world(kept)
+        if isinstance(got, dict) and not _world_info:
+            _world_info = got
+    return _world_info if isinstance(_world_info, dict) else {}
+
+
+def read_versions(agent: str, info: Any) -> tuple[str, ...]:
+    """The versions of ``agent`` the world says it read at their source (``game/info``,
+    ``agent_versions_read``, cos20 #1012), beyond Shikigon's own list. Only an agent that has a
+    list of its own, only strings that are a version whole, in the form ``x.y.z`` (no ``v``, no
+    zero in front, nothing around it), and only the first ``READ_VERSIONS_SEEN`` entries. The
+    world adds to Shikigon's list and never takes from it; anything else falls away, never an
+    error. These words go into a message and are compared with a version read, never into a call
+    of the agent."""
+    try:
+        if "versions" not in AGENTS.get(agent, {}) or not isinstance(info, dict):
+            return ()
+        said = info.get("agent_versions_read")
+        listed = said.get(agent) if isinstance(said, dict) else None
+        if not isinstance(listed, list):
+            return ()
+        found: list[str] = []
+        for item in listed[:READ_VERSIONS_SEEN]:
+            match = VERSION.fullmatch(item) if isinstance(item, str) else None
+            if not match or item != f"{int(match[1])}.{int(match[2])}.{int(match[3])}":
+                continue
+            if item not in found:
+                found.append(item)
+        return tuple(found)
+    except (TypeError, ValueError, AttributeError):  # whatever the world sent
+        return ()
+
+
 def untried(agent: str, run: Callable[..., Any] | None = None, path: str | None = None,
-            timeout: float = VERSION_S) -> str:
+            timeout: float = VERSION_S, info: Any = None) -> str:
     """Why the agent is not asked: its version is not one Shikigon was tried with; empty if it
     is. ``path`` is the file that is then started (``checked_program``), ``""`` if none was
     found; without it the file is found here. The words carry its version only in the form
-    ``x.y.z``, never other text it printed."""
+    ``x.y.z``, never other text it printed. ``info`` is the world's ``game/info``: the versions
+    it names (``read_versions``) count as tried too; ``None``, none. It is a dict, or a function
+    with no argument that gives one: that is called only when the version read is not in the
+    own list, and once (a failing one reads as ``{}``)."""
     if path is None:
-        return checked_program(agent, run)[1]
+        return checked_program(agent, run, info)[1]
     spec = AGENTS[agent]
-    tried = spec.get("versions", ())
+    own = tuple(spec.get("versions", ()))
+    tried = own
     version = agent_version(agent, run, path, timeout) if path else ""
     match = VERSION.fullmatch(version)
-    if match and f"{int(match[1])}.{int(match[2])}.{int(match[3])}" in tried:
+    normal = f"{int(match[1])}.{int(match[2])}.{int(match[3])}" if match else ""
+    if normal in tried:
         return ""
+    if normal:  # a version that was read and is not its own: only now the world is asked
+        tried = own + tuple(v for v in read_versions(agent, resolve_world(info)) if v not in own)
+        if normal in tried:
+            return ""
     said = f"says {version}" if version else "names no version"
     versions = ", ".join(tried) or "no version of it"
     return f"{spec['name']} is not asked: it {said}, Shikigon was tried with {versions}"
 
 
-def checked_program(agent: str, run: Callable[..., Any] | None = None) -> tuple[str, str]:
+def checked_program(agent: str, run: Callable[..., Any] | None = None,
+                    info: Any = None) -> tuple[str, str]:
     """The file a listing or a question of ``agent`` starts, and why it is not asked (``""`` if
     it is): found once, its version read from it, and started as it is. Two lookups of the name
     could be two programs; an update every four hours lies between them sooner or later.
     Finding it (``mise which`` behind a shim) and reading its version share ``VERSION_S``, so a
-    list of models still takes 40 seconds at most (README)."""
+    list of models still takes 40 seconds at most (README;
+    ``agent_listing`` holds the rest). ``info``: see ``untried``."""
     end = time.monotonic() + VERSION_S
     try:
         path = agent_program(agent, run, VERSION_S)
     except Placeholder:
         return "", placeholder_why(agent)
     except (OSError, subprocess.SubprocessError):
-        return "", untried(agent, run, "")
-    return path, untried(agent, run, path, end - time.monotonic())
+        return "", untried(agent, run, "", info=info)
+    return path, untried(agent, run, path, end - time.monotonic(), info)
 
 
 # ---------- the choice ----------------------------------------------------------------------
@@ -443,7 +521,8 @@ def split_address(url: str) -> urllib.parse.SplitResult:
 
 
 def origin(url: str) -> str:
-    """``scheme://host:port`` of an address, the port always named: what a key is bound to."""
+    """``scheme://host:port`` of an address, the port always named: whose port it is, and what the
+    door checks. A key is bound to more than that (``base``)."""
     parts = split_address(url.strip())
     scheme = parts.scheme.lower()
     try:
@@ -454,41 +533,61 @@ def origin(url: str) -> str:
     return f"{scheme}://{host}:{port}" if scheme and host else ""
 
 
+def base(url: str) -> str:
+    """The origin and the path of an API base address: what a key is bound to.
+
+    The path has no slash at its end, and no query or fragment; an empty path leaves the origin.
+    The path is compared as written: no lower case (paths tell capitals apart), no resolving of
+    ``.`` or ``..`` or of doubled slashes, no decoding. Another text is another base, the narrow
+    side. ``""`` without a valid origin. Until 0.1.33 a key was bound to the origin only, and
+    another path on the same server (a second provider behind one proxy) got it too
+    (marketplace review of 4ba5826)."""
+    where = origin(url)
+    if not where:
+        return ""
+    return where + split_address(url.strip()).path.rstrip("/")
+
+
 def keep_key(home: Path, key: str, where: str) -> None:
     """A key the endpoint at ``where`` asked for: kept like the agent's own key, readable by the
-    owner only, and bound to that address's origin. It never goes to another address
+    owner only, and bound to that address's base (``base``). It never goes to another address
     (cos20 #492 F4: a key typed for one endpoint went to every address asked after it).
 
     Written whole (``files.write_json``, 0600 from creation): until b964644 it was truncated and
     written in place, and a reader at that moment found no key (cos20 #492,
     Betreuer-Durchgang b964644, B2)."""
-    files.write_json(home / KEY_FILE, {"origin": origin(where), "key": key.strip()})
+    files.write_json(home / KEY_FILE, {"base": base(where), "key": key.strip()})
 
 
 def kept_key(home: Path, url: str) -> str:
-    """The kept key if it was given for ``url``'s origin; empty for any other address.
+    """The kept key if it was given for ``url``'s base; empty for any other address.
 
     A key kept by 0.1.3 or earlier is a bare line without an origin: it goes nowhere, and the
-    address asks for it again. Until 0.1.12 it was bound to whatever ``advisor.json`` named at
+    address asks for it again. One kept by 0.1.33 or earlier names an origin and no base: it goes
+    nowhere either, for the path it was typed for is not known (marketplace review of 4ba5826).
+
+    Until 0.1.12 a bare line was bound to whatever ``advisor.json`` named at
     the moment of reading, so it went to the next address picked (cos20 #492 B3).
     """
-    if not origin(url):
+    where = base(url)
+    if not where:
         return ""
     kept = files.read_object(home / KEY_FILE)
     key = kept.get("key")
-    return key if isinstance(key, str) and kept.get("origin") == origin(url) else ""
+    return key if isinstance(key, str) and kept.get("base") == where else ""
 
 
 def secret_for(home: Path | None, conf: dict[str, Any], url: str) -> str:
     """The key for ``url``, or ``""``: the one place a key for an advisor's address comes from.
 
-    Each source is bound to the origin it was given for (H3, K9). The key named by
+    Each source is bound to the base address (``base``) it was given for (H3, K9). ``url`` is the
+    base address of the advisor, not an endpoint behind it. The key named by
     ``api_key_env`` belongs to the ``base_url`` of the same section of the config file
     (``api_key_env_for``, set by ``advisor.settings``), the key typed in the panel to the address
     it was typed for (``kept_key``). Until 0.1.12 the named key went to any address picked in
     the panel (cos20 #492 B1).
     """
-    where = origin(url)
+    where = base(url)
     if not where:
         return ""
     named = str(conf.get("api_key_env") or "")
@@ -1139,6 +1238,7 @@ def found(
     is_installed: Callable[[str], bool] = installed,
     is_own: Callable[[str], bool] = own_server,
     why_not: Callable[[str], str] | None = None,
+    info: Any = None,
 ) -> list[dict[str, Any]]:
     """Everything that could answer, most likely first: agents, local servers, the config's own.
     An agent at a version Shikigon was not tried with stands there with the reason (``untried``),
@@ -1146,7 +1246,7 @@ def found(
     rows: list[dict[str, Any]] = []
     for agent, spec in AGENTS.items():
         if spec["proven"] and is_installed(agent):
-            refused = (why_not or untried)(agent)
+            refused = why_not(agent) if why_not else untried(agent, info=info)
             rows.append({"id": f"agent:{agent}", "via": "agent", "agent": agent,
                          "name": spec["name"], "sign_in": spec["sign_in"],
                          "text": refused or f"{spec['name']} — {spec['whose']}"})
@@ -1394,20 +1494,26 @@ def agent_models(agent: str, run: Callable[..., Any] = run_in_group) -> list[str
     return list(agent_listing(agent, run)["models"])
 
 
-def agent_listing(agent: str, run: Callable[..., Any] = run_in_group) -> dict[str, Any]:
+def agent_listing(agent: str, run: Callable[..., Any] = run_in_group,
+                  info: Any = None) -> dict[str, Any]:
     """What ``advisor models agent:<name>`` answers: the agent's models, or why it is not asked
     (the words of ``untried``). Until 0.1.14 an agent that is not asked answered an empty list,
     as one without a model would, and the panel said "asking…" without end (cos20 #492,
-    thirteenth review, Kür 6)."""
+    thirteenth review, Kür 6). The check (with the world's list, if it is read) and the call
+    share ``LISTING_S``, so the README's 40 seconds hold in every case."""
+    started = time.monotonic()
     argv = AGENTS.get(agent, {}).get("models")
     if not argv:
         return {"ok": False, "models": [], "why": "it has no list of models to ask"}
-    path, why = checked_program(agent, run)
+    path, why = checked_program(agent, run, info)
     if why:
         return {"ok": False, "models": [], "why": why}
+    left = min(30.0, LISTING_S - (time.monotonic() - started))
+    if left <= 0:
+        return {"ok": True, "models": []}
     try:
         done = in_neutral_folder(run, [path, *argv[1:]], env=agent_env(agent), capture_output=True,
-                                 text=True, timeout=30, check=False)
+                                 text=True, timeout=left, check=False)
     except (OSError, subprocess.SubprocessError):
         return {"ok": True, "models": []}
     names = table_models(done.stdout)  # pi's listing, the one agent that has one
@@ -1476,21 +1582,23 @@ def last_line(text: str) -> str:
 
 
 def run_agent(conf: dict[str, Any], prompt: str, timeout: float,
-              run: Callable[..., Any] = run_in_group) -> str:
+              run: Callable[..., Any] = run_in_group, info: Any = None) -> str:
     """Call the agent once, in ``/`` (``in_neutral_folder``), and return what it answered.
 
     Only an agent proven on a device is called, checked here where it is sent and not only
     where it is offered (threat model §0 rule 5): one never probed may keep tools or MCP
     servers (cos20 #492, K28). The same holds for its version, read before each question from
     the file the question then starts (``checked_program``, cos20 #492, sixth review, finding 11;
-    fifteenth review, B2).
+    fifteenth review, B2). ``info``: the world's ``game/info`` (``untried``); ``None``: the one
+    read last (``last_world_info``), as the sender that calls this has none at hand.
     """
     spec = AGENTS.get(str(conf.get("agent")))
     if spec is None:  # OpenCode, picked under 0.1.12 and no longer asked from here
         raise AgentError(f"{str(conf.get('agent'))[:40]} is not asked from here: pick who answers")
     if not spec.get("proven"):
         raise AgentError(f"{spec['name']} is not offered yet: it was never tried on a device")
-    path, why = checked_program(str(conf["agent"]), run)
+    seen = last_world_info if info is None else info
+    path, why = checked_program(str(conf["agent"]), run, seen)
     if why:
         raise AgentError(why)
     env = agent_env(str(conf["agent"]))

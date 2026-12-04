@@ -77,7 +77,7 @@ def settings(cfg: dict[str, Any], home: Path | None = None) -> dict[str, Any]:
     own = cfg.get("brain", {}).get("advisor", {})
     # The key named by ``api_key_env`` belongs to the address of the same section, whatever the
     # panel picks later (``connections.secret_for``, H3; cos20 #492 B1).
-    bound = connections.origin(str(own.get("base_url") or ""))
+    bound = connections.base(str(own.get("base_url") or ""))
     return {**shipped, **own, **picked, "api_key_env_for": bound}
 
 
@@ -534,7 +534,7 @@ def http_send(
         import connections
 
         url = str(conf["base_url"]).rstrip("/") + "/chat/completions"
-        secret = connections.secret_for(home, conf, url)
+        secret = connections.secret_for(home, conf, str(conf["base_url"]))
         headers = {"Authorization": f"Bearer {secret}"} if secret else {}
         timeout = float(conf.get("timeout_s", 20)) * patience
         answer = await connections.exchange(

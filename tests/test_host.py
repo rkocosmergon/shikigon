@@ -135,7 +135,8 @@ def test_a_key_is_bound_to_the_address_it_was_given_for(monkeypatch: pytest.Monk
     assert brain.advisor_command(brain.load_config(), "key", []) == {"ok": True}
     assert stat.S_IMODE((home / "advisor_key").stat().st_mode) == 0o600
     assert connections.kept_key(home, "https://a.example/v1/") == "sk-a"
-    assert connections.kept_key(home, "https://a.example:443/other") == "sk-a"
+    assert connections.kept_key(home, "https://A.example:443/v1") == "sk-a"
+    assert connections.kept_key(home, "https://a.example:443/other") == "", "nor another path"
     assert connections.kept_key(home, "https://b.example/v1") == "", "another address gets none"
     assert connections.kept_key(home, "http://a.example/v1") == "", "nor the same host unencrypted"
     sent: list[dict[str, str]] = []

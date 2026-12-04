@@ -1596,7 +1596,9 @@ def world_info(cfg: dict[str, Any], get: Callable[..., Any]) -> dict[str, Any]:
     unreachable, refused, or answers in another form. The one reader of it: ``world_rules`` and
     ``world_forms`` read it by its form from here (cos20 #492, seventh review, finding 2)."""
     import advisor
+    import connections
 
+    connections.remember_world(None)  # what was read before is not what the world says now
     if world_refusal(cfg):
         return {}
     url = world_url(cfg).rstrip("/") + "/api/v1/game/info"
@@ -1606,7 +1608,10 @@ def world_info(cfg: dict[str, Any], get: Callable[..., Any]) -> dict[str, Any]:
         info = resp.json()
     except advisor.call_errors():  # the talk goes on with what the plugin knows itself
         return {}
-    return info if isinstance(info, dict) else {}
+    info = info if isinstance(info, dict) else {}
+    # the versions it names count for the agent's version check too (``read_versions``, #1012)
+    connections.remember_world(info)
+    return info
 
 
 def world_rules(cfg: dict[str, Any], get: Callable[..., Any]) -> str:
@@ -1793,11 +1798,13 @@ def advisor_command(cfg: dict[str, Any], what: str, rest: list[str]) -> dict[str
     # an address: it can carry a name and a password (0.1.4, H1/H6).
     given = json_on_stdin() if what in ("models", "try", "key") and not rest else {}
     if what == "list":
-        return {"now": advisor_now(cfg), "found": connections.found(conf, connections.bounded_get)}
+                return {"now": advisor_now(cfg), "found": connections.found(
+            conf, connections.bounded_get, info=lambda: world_info(cfg, connections.bounded_get))}
     where = str(given.get("where") or (rest[0] if rest else ""))
     if what == "models" and where:
         if where.startswith("agent:"):
-            return connections.agent_listing(where[6:])
+            return connections.agent_listing(
+                where[6:], info=lambda: world_info(cfg, connections.bounded_get))
         key = connections.secret_for(home, conf, where)
         return connections.models_at(where, connections.bounded_get, key)
     if what == "key":  # never as an argument, so it never stands in a process list
@@ -1813,6 +1820,8 @@ def advisor_command(cfg: dict[str, Any], what: str, rest: list[str]) -> dict[str
         if choice is None:
             return {"ok": False, "why": "unknown connection, or no model named"}
         tried = {**conf, **choice}
+        # read only if the agent's version is not in its own list (``untried``)
+        connections.remember_world(lambda: world_info(cfg, connections.bounded_get))
         patient = advisor.sender(tried, home, patience=advisor.ANSWER_PATIENCE)
         result: dict[str, Any] = connections.run_loop(connections.probe(patient))
         if result["ok"]:
