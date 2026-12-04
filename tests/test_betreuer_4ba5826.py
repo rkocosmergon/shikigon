@@ -40,7 +40,7 @@ def _listing() -> Any:
 
 def test_base_is_origin_and_path() -> None:
     assert connections.base("https://Host.Example/a/v1/") == "https://host.example:443/a/v1"
-    assert connections.base("https://host.example:443/a/v1?x=1#f") == connections.base(A)
+    assert connections.base("https://host.example:443/a/v1?x=1#f") == ""  # 8d5f4c1
     assert connections.base("https://host.example") == "https://host.example:443"
     assert connections.base("https://host.example/") == "https://host.example:443"
     assert connections.base("/a/v1") == "" and connections.base("") == ""
@@ -62,8 +62,7 @@ def test_a_typed_key_does_not_go_to_another_path_on_the_same_server() -> None:
 def test_the_same_base_written_otherwise_gets_the_key() -> None:
     home = brain.state_dir()
     connections.keep_key(home, "sk-a", A)
-    for same in (A + "/", "https://HOST.example/a/v1", "https://host.example:443/a/v1",
-                 "https://host.example/a/v1?x=1"):
+    for same in (A + "/", "https://HOST.example/a/v1", "https://host.example:443/a/v1"):
         assert connections.kept_key(home, same) == "sk-a", same
     for other in ("https://host.example/A/v1", "https://host.example/a", "https://host.example",
                   "https://host.example/a/v1/x", "http://host.example/a/v1"):
@@ -139,7 +138,8 @@ def test_the_sender_asks_another_path_without_the_key(
         conf = {**conf, "via": "http", "base_url": A, "model": "m"}
     assert asyncio.run(advisor.http_send(conf, home=home)(ask, 10)) == "OK"
     secret = "sk-env" if named else "sk-a"
-    assert sent[-1] == (A + "/chat/completions", {"Authorization": f"Bearer {secret}"})
+    assert sent[-1] == (
+        A + "/chat/completions", {"Authorization": f"Bearer {secret}"})
     other = {**conf, "base_url": B}
     assert asyncio.run(advisor.http_send(other, home=home)(ask, 10)) == "OK"
     assert sent[-1] == (B + "/chat/completions", {})

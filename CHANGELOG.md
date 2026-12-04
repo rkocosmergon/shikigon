@@ -2,6 +2,15 @@
 
 What changed for someone who uses Shikigon. Newest first.
 
+## 0.1.35 (2026-12-04)
+
+- **An address with a `?` or a `#` is no address of an API.** The panel and the world's address
+  refuse it with a sentence; a section of the config file with one is not used. An API that needs
+  a query in its address cannot be reached any more. Until 0.1.34 the request was built from the raw text:
+  the operation (`/models`, `/chat/completions`) landed inside the query, and the key went to
+  another route than the one it was bound to. A request now goes to the base address the key is
+  bound to, and to nothing else. (marketplace review of 8d5f4c1)
+
 ## 0.1.34 (2026-12-04)
 
 - **A new pi release no longer waits for a new Shikigon.** The world names further pi releases

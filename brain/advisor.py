@@ -78,7 +78,10 @@ def settings(cfg: dict[str, Any], home: Path | None = None) -> dict[str, Any]:
     # The key named by ``api_key_env`` belongs to the address of the same section, whatever the
     # panel picks later (``connections.secret_for``, H3; cos20 #492 B1).
     bound = connections.base(str(own.get("base_url") or ""))
-    return {**shipped, **own, **picked, "api_key_env_for": bound}
+    merged = {**shipped, **own, **picked, "api_key_env_for": bound}
+    if connections.has_query(str(merged.get("base_url") or "")):
+        merged["base_url"] = ""  # no base address: not usable, nothing is sent (review of 8d5f4c1)
+    return merged
 
 
 def configured(conf: dict[str, Any]) -> bool:
@@ -533,7 +536,9 @@ def http_send(
     async def send(messages: list[dict[str, str]], max_tokens: int) -> str:
         import connections
 
-        url = str(conf["base_url"]).rstrip("/") + "/chat/completions"
+        url = connections.endpoint(str(conf["base_url"]), "/chat/completions")
+        if not url:  # no valid base, or a ? or # in it: nothing goes (review of 8d5f4c1)
+            raise connections.AgentError(connections.ADDRESS_REFUSED)
         secret = connections.secret_for(home, conf, str(conf["base_url"]))
         headers = {"Authorization": f"Bearer {secret}"} if secret else {}
         timeout = float(conf.get("timeout_s", 20)) * patience

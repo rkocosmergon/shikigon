@@ -226,6 +226,8 @@ def world_send_check(url: str) -> str:
     unchecked, and another local user could take a freed port in between (review #12584)."""
     import connections
 
+    if connections.has_query(url):
+        return connections.ADDRESS_REFUSED
     if not connections.key_may_go_to(url):
         return WORLD_KEY_SAFE
     return "" if connections.ours(url, with_key=True) else connections.NOT_OURS
@@ -321,7 +323,7 @@ def register(
         raise SystemExit("A Shikigon already lives here. Use `register --new` to replace it.")
     if why := world_refusal(cfg):
         raise SystemExit(why)
-    url = world_url(cfg).rstrip("/") + "/api/v1/auth/register/anonymous-agent"
+    url = connections.endpoint(world_url(cfg), "/api/v1/auth/register/anonymous-agent")
     try:
         resp = post(url, json=registration_body(cfg), timeout=30)
         code = int(resp.status_code)
@@ -419,9 +421,11 @@ def _forget(
         shutil.rmtree(state_dir())
         lost = "its key file could not be read; the world keeps the agent as a Vagant"
         return {"ok": True, "server": lost, "removed": str(state_dir())}
+    import connections
+
     if why := world_refusal(cfg) or key_refusal(cfg, creds):
         return {"ok": False, "why": why}
-    url = world_url(cfg).rstrip("/") + "/api/v1/players/me"
+    url = connections.endpoint(world_url(cfg), "/api/v1/players/me")
     try:
         resp = delete(url, headers={"Authorization": f"api-key {creds['api_key']}"}, timeout=30)
         code = int(resp.status_code)
@@ -1601,7 +1605,7 @@ def world_info(cfg: dict[str, Any], get: Callable[..., Any]) -> dict[str, Any]:
     connections.remember_world(None)  # what was read before is not what the world says now
     if world_refusal(cfg):
         return {}
-    url = world_url(cfg).rstrip("/") + "/api/v1/game/info"
+    url = connections.endpoint(world_url(cfg), "/api/v1/game/info")
     try:
         resp = get(url, timeout=15)
         resp.raise_for_status()
@@ -1805,17 +1809,21 @@ def advisor_command(cfg: dict[str, Any], what: str, rest: list[str]) -> dict[str
         if where.startswith("agent:"):
             return connections.agent_listing(
                 where[6:], info=lambda: world_info(cfg, connections.bounded_get))
-        key = connections.secret_for(home, conf, where)
+        key = connections.secret_for(home, conf, where)  # "" for a ? or # (models_at says why)
         return connections.models_at(where, connections.bounded_get, key)
     if what == "key":  # never as an argument, so it never stands in a process list
         if not given.get("key") or not given.get("where"):
             return {"ok": False, "why": "a key comes on stdin with the address it is for"}
+        if not connections.base(str(given["where"])):
+            return {"ok": False, "why": connections.ADDRESS_REFUSED}
         with files.held(home):  # as every other writer of the advisor's files (b964644, B2)
             connections.keep_key(home, str(given["key"]), str(given["where"]))
         return {"ok": True}
     connection = str(given.get("connection") or (rest[0] if rest else ""))
     if what == "try" and connection:
         model = str(given.get("model") or (rest[1] if len(rest) > 1 else ""))
+        if connection.startswith("http:") and connections.has_query(connection):
+            return {"ok": False, "why": connections.ADDRESS_REFUSED}
         choice = pick(connection, model)
         if choice is None:
             return {"ok": False, "why": "unknown connection, or no model named"}
@@ -1867,7 +1875,7 @@ def pick(connection: str, model: str) -> dict[str, Any] | None:
     kind, _, rest = connection.partition(":")
     if kind == "agent" and connections.AGENTS.get(rest, {}).get("proven"):
         return {"via": "agent", "agent": rest, "agent_model": model}
-    if kind == "http" and rest and model:
+    if kind == "http" and rest and model and not connections.has_query(rest):
         return {"via": "http", "base_url": rest, "model": model}
     return None
 

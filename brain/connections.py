@@ -533,19 +533,45 @@ def origin(url: str) -> str:
     return f"{scheme}://{host}:{port}" if scheme and host else ""
 
 
+ADDRESS_REFUSED = ("not an address of an API: it is https://host/path, with no ? and no #, "
+                   "for a key goes to the route that is sent")
+
+
+def has_query(url: str) -> bool:
+    """True if the text carries a ``?`` or a ``#``, even an empty query or fragment.
+
+    Read in the raw text: ``urlsplit`` drops an empty one, and the operation suffix would still be
+    appended to it (marketplace review of 8d5f4c1)."""
+    return "?" in url or "#" in url
+
+
 def base(url: str) -> str:
     """The origin and the path of an API base address: what a key is bound to.
 
-    The path has no slash at its end, and no query or fragment; an empty path leaves the origin.
+    The path has no slash at its end; an empty path leaves the origin. An address with a ``?`` or
+    a ``#`` is no base address: the suffix of an operation would land inside its query, on
+    another route than the key was bound to (marketplace review of 8d5f4c1).
     The path is compared as written: no lower case (paths tell capitals apart), no resolving of
     ``.`` or ``..`` or of doubled slashes, no decoding. Another text is another base, the narrow
-    side. ``""`` without a valid origin. Until 0.1.33 a key was bound to the origin only, and
-    another path on the same server (a second provider behind one proxy) got it too
+    side. ``""`` without a valid origin or with a query or fragment. Until 0.1.33 a key was bound
+    to the origin only, and another path on the same server (a second provider behind one proxy)
+    got it too
     (marketplace review of 4ba5826)."""
     where = origin(url)
-    if not where:
+    if not where or has_query(url):
         return ""
     return where + split_address(url.strip()).path.rstrip("/")
+
+
+def endpoint(base_url: str, suffix: str) -> str:
+    """The URL of an operation behind a base address, or ``""`` without a valid base.
+
+    The one place a request address is built from a base, so the route that is sent is the base
+    a key was bound to (``base``, ``secret_for``) and nothing else (marketplace review of
+    8d5f4c1). The address is sent as it was written (a name and a password in it, an IPv6 host in
+    brackets, no port added), once it has a valid base and no ``?`` or ``#``: nothing but the
+    suffix is appended, so the route is the path ``base`` binds the key to."""
+    return base_url.strip().rstrip("/") + suffix if base(base_url) else ""
 
 
 def keep_key(home: Path, key: str, where: str) -> None:
@@ -908,9 +934,12 @@ def models_at(base_url: str, get: Callable[..., Any], key: str = "") -> dict[str
     deadline: ``get`` is ``bounded_get`` in use, and ``exchange`` raises them as ``AgentError`` or
     ``NotOurs`` before a byte leaves. Until 0.1.13 they were asked here first, and their name
     resolution held the list past its 8 seconds (cos20 #492, seventh review, finding 4)."""
+    url = endpoint(base_url, "/models")
+    if not url:
+        return {"ok": False, "models": [], "why": ADDRESS_REFUSED}
     headers = {"Authorization": f"Bearer {key}"} if key else {}
     try:
-        resp = get(base_url.rstrip("/") + "/models", headers=headers, timeout=4)
+        resp = get(url, headers=headers, timeout=4)
     except TooLong:
         return {"ok": False, "models": [], "why": "its list of models is too long"}
     except (AgentError, NotOurs) as exc:  # the door's own sentence (the rules above, again)
