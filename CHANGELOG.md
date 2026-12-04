@@ -2,6 +2,11 @@
 
 What changed for someone who uses Shikigon. Newest first.
 
+## 0.1.33 (2026-12-04)
+
+- **pi 1.8.0 is asked.** The advisor asks pi in the releases we have read at their source; 1.8.0
+  came out on 3 December and is now among them (its call is unchanged from 1.7.0).
+
 ## 0.1.32 (2026-12-04)
 
 - **A key stays with the address it was typed for.** A key typed for a model address is kept with

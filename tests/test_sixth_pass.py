@@ -511,7 +511,8 @@ def test_an_agent_at_a_version_never_tried_is_not_asked(
 
 
 @pytest.mark.parametrize(
-    "says", ["1.2.0", "1.3.0", "1.4.0", "1.5.0", "1.5.2", "1.6.0", "1.6.1", "1.7.0", "v1.4.0"]
+    "says",
+    ["1.2.0", "1.3.0", "1.4.0", "1.5.0", "1.5.2", "1.6.0", "1.6.1", "1.7.0", "1.8.0", "v1.4.0"],
 )
 def test_an_agent_at_a_version_it_was_tried_with_is_asked(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, says: str,
