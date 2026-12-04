@@ -2,6 +2,12 @@
 
 What changed for someone who uses Shikigon. Newest first.
 
+## 0.1.32 (2026-12-04)
+
+- **A key stays with the address it was typed for.** A key typed for a model address is kept with
+  that address, even if you switch to another one while it is being saved; an answer that comes
+  back after the address changed is dropped.
+
 ## 0.1.31 (2026-12-02)
 
 - **A hole in the floor can be seen, and so can a shot.** In the 3D picture a hole is now a pit

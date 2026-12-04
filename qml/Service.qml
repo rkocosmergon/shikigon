@@ -521,7 +521,12 @@ Item {
   // the field was empty already (Fehlersuche Stück 24, K22). "busy" keeps it in the field.
   function keepKey(key) {
     if (keyKeeper.running || settingUp) return "busy"
+    // The key and the address it was confirmed for are held together, here; the address is
+    // never read again once the helper runs (cos20 #492, omacom#14438).
+    var where = root.models.where
+    if (!where) return "no address"
     keyKeeper.secret = key
+    keyKeeper.where = where
     keyKeeper.running = true
     return "ok"
   }
@@ -640,15 +645,17 @@ Item {
     id: keyKeeper
     answers: true
     property string secret: ""
+    property string where: ""
     argv: root.brainCommand(["advisor", "key"])
     stdinEnabled: true
     onStarted: {
-      write(JSON.stringify({ key: secret, where: root.models.where }) + "\n")
+      write(JSON.stringify({ key: secret, where: where }) + "\n")
       secret = ""
     }
     onSettled: (exitCode, why) => {
       root.failed("Keeping the key", why)
-      root.listModels(root.models.where)
+      // An answer for an address the bar has left is dropped (cos20 #492, omacom#14438).
+      if (root.models.where === where) root.listModels(where)
     }
   }
   Helper {
