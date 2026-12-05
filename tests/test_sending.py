@@ -279,7 +279,9 @@ def test_the_terminal_opens_only_for_a_shikigon_of_its_own_world(
     world: str, given_by: str, opens: bool,
 ) -> None:
     """K9: the terminal client talks only to cosmergon.com; until 0.1.12 it got any key."""
-    creds = {"agent_id": "a", "api_key": "AGENT-x:s", **({"world": given_by} if given_by else {})}
+    # the world as ``register`` keeps it: its base
+    kept = {"world": connections.base(given_by)} if given_by else {}
+    creds = {"agent_id": "a", "api_key": "AGENT-x:s", **kept}
     why = brain.terminal_refusal({"world": {"base_url": world}}, creds)
     assert (why == "") is opens
     if not opens:

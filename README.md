@@ -125,6 +125,8 @@ the new one.
 
 ## Remove
 
+Close an open terminal window (`q`) before `register --new` or `forget`: a dashboard that is open keeps the key it was given. While the game loop or a command works for the Shikigon, both refuse with a sentence and send nothing.
+
 ```bash
 # 1. delete its agent on the server (this needs the brain, so do it first; optional)
 ~/.local/share/shikigon/venv/bin/python -I ~/.config/omarchy/plugins/cosmergon.shikigon/brain/shikigon_brain.py forget --yes

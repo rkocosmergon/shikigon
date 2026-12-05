@@ -9,6 +9,11 @@ What changed for someone who uses Shikigon. Newest first.
   update sent it to another server unasked. The brain and the terminal client refuse it with a
   sentence and send nothing; wake a new Shikigon (`register --new`). (marketplace review of 4151dca;
   guard `tests/test_betreuer_4151dca.py`)
+- **A new Shikigon and a removal wait for nothing that still works for the old one.** One lock
+  for the account: the game loop and every command hold it while they work, and `register`
+  (with or without `--new`) and `forget` refuse with a sentence and send nothing while it is held.
+  The terminal opens only for a key whose stored world is the base of the home world, compared
+  as `key_refusal` compares it. (marketplace review, found again at 13ad9fc)
 
 ## 0.1.36 (2026-12-05)
 

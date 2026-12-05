@@ -154,6 +154,32 @@ def one_move(folder: Path) -> Iterator[bool]:
         os.close(fd)  # closing it lets the lock go
 
 
+ACCOUNT_LOCK = "account.lock"
+
+
+@contextlib.contextmanager
+def account(folder: Path, exclusive: bool) -> Iterator[bool]:
+    """``True`` while this process holds the account's lock, ``False`` when another process holds
+    it the other way. Whoever works for the agent that lives here (the game loop, a command) holds
+    it shared; ``register`` and ``forget``, which replace or remove the account, hold it
+    exclusive. So no process of an old account writes into the state of its successor
+    (marketplace review of a3b54d3, found again at 13ad9fc). It never waits; its own file, not
+    the move's lock. No folder is ``StateGone``."""
+    try:
+        fd = os.open(folder / ACCOUNT_LOCK,
+                     os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
+    except FileNotFoundError as exc:
+        raise StateGone(f"the state folder is gone: {folder}") from exc
+    mine = False
+    try:
+        with contextlib.suppress(BlockingIOError):
+            fcntl.flock(fd, (fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH) | fcntl.LOCK_NB)
+            mine = True
+        yield mine
+    finally:
+        os.close(fd)
+
+
 # The state folders this process is in a move of (``one_move``, ``in_move_or_held``).
 _MOVING: set[str] = set()
 

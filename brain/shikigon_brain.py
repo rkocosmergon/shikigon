@@ -285,7 +285,7 @@ def terminal_refusal(cfg: dict[str, Any], creds: dict[str, str]) -> str:
     world = connections.base(world_url(cfg))
     if not creds.get("world"):
         return KEY_NO_WORLD
-    given_by = connections.base(creds["world"])
+    given_by = creds["world"]  # as stored, against the base: as ``key_refusal`` compares it
     return "" if world == home and given_by == home else TERMINAL_ELSEWHERE
 
 
@@ -327,12 +327,35 @@ def register(
     lessons with it while the new agent lived on the server without its key here (cos20 #492,
     Betreuer-Durchgang 6080b8b, K1).
     """
+    # Under the account's lock, exclusive, and the key file is read in it: whoever works for the
+    # agent that lives here (the game loop, a command) holds it shared, and a new Shikigon or a
+    # removal waits for none of them (marketplace review of a3b54d3, found again at 13ad9fc).
+    # Without a state folder nothing lives and nothing works (a first registration).
+    try:
+        with files.account(state_dir(), exclusive=True) as free:
+            if not free:
+                raise SystemExit(AT_WORK)
+            if load_credentials() is not None and not replace:
+                raise SystemExit(
+                    "A Shikigon already lives here. Use `register --new` to replace it.")
+            return _register_in_move(cfg, post, replace)
+    except files.StateGone:
+        pass
     if load_credentials() is not None and not replace:
         raise SystemExit("A Shikigon already lives here. Use `register --new` to replace it.")
+    return _register_in_move(cfg, post, replace)
+
+
+AT_WORK = ("the Shikigon is at work (its game loop or a command): stop it first; "
+           "nothing was sent")
+
+
+def _register_in_move(
+    cfg: dict[str, Any], post: Callable[..., Any], replace: bool
+) -> dict[str, str]:
+    """``_register`` under the move's lock when it replaces one: a move under way writes into the
+    state of the agent that is replaced (marketplace review of a3b54d3)."""
     if replace:
-        # Under the move's lock, like ``forget``: a move under way writes into the state of the
-        # agent that is replaced, and would write its journal over the new one's (marketplace
-        # review of a3b54d3). Without a state folder nothing is under way (a first one).
         try:
             with files.one_move(state_dir()) as mine:
                 if not mine:
@@ -436,13 +459,19 @@ def forget(cfg: dict[str, Any], delete: Callable[..., Any]) -> dict[str, Any]:
     # review of a3b54d3).
     if load_credentials() is None:
         raise SystemExit("No Shikigon lives here.")
-    with files.one_move(state_dir()) as mine:
-        if not mine:
-            return {"ok": False, "why": f"{ANOTHER_MOVE}: try again in a minute; nothing was sent"}
-        creds = load_credentials()
-        if creds is None:
-            raise SystemExit("No Shikigon lives here.")
-        return _forget(cfg, creds, delete)
+    # The account's lock, exclusive, before the move's: nothing that works for this agent (the
+    # game loop, a command) is under way while it goes (found again at 13ad9fc).
+    with files.account(state_dir(), exclusive=True) as free:
+        if not free:
+            return {"ok": False, "why": AT_WORK}
+        with files.one_move(state_dir()) as mine:
+            if not mine:
+                return {"ok": False,
+                        "why": f"{ANOTHER_MOVE}: try again in a minute; nothing was sent"}
+            creds = load_credentials()
+            if creds is None:
+                raise SystemExit("No Shikigon lives here.")
+            return _forget(cfg, creds, delete)
 
 
 def _forget(
@@ -2186,6 +2215,26 @@ async def with_agent(
     (``once=False``) has its own boundary around each move (``guarded_tick``); what fails outside
     a move ends it with an exit code, so the bar starts it again.
     """
+    # The account's lock, shared, for the whole of the work: ``register`` and ``forget`` take it
+    # exclusive and refuse while anything works for the agent that lives here (found at 13ad9fc).
+    # No state folder: nothing to protect, as before.
+    with contextlib.ExitStack() as held:
+        try:
+            free = held.enter_context(files.account(state_dir(), exclusive=False))
+        except files.StateGone:  # entered, not wrapped: the work's own errors pass untouched
+            free = True
+        if not free:
+            return {"action": "none", "ok": False, "why": AT_WORK_NOW}
+        return await _with_agent(cfg, work, once)
+
+
+AT_WORK_NOW = "a new Shikigon or a removal is under way: try again in a minute"
+
+
+async def _with_agent(
+    cfg: dict[str, Any], work: Callable[[Any], Awaitable[Any]], once: bool
+) -> Any:
+    """``with_agent`` under the account's lock."""
     from cosmergon_agent.exceptions import AuthenticationError, SendRefusedError
 
     creds = load_credentials()
@@ -2344,7 +2393,10 @@ def _moves(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
         return CONFIG_EXIT
     if args.command == "run":
         ASLEEP_FOR["reason"] = ""
-        connections.run_loop(with_agent(cfg, lambda a: run(cfg, a, decider), once=False))
+        ended = connections.run_loop(with_agent(cfg, lambda a: run(cfg, a, decider), once=False))
+        if isinstance(ended, dict) and ended.get("why") == AT_WORK_NOW:
+            # A new Shikigon or a removal holds the account: not 0, the bar wakes it again.
+            return CONFIG_EXIT
         # A config it cannot follow ends with its code, as an unknown decider above does: the bar
         # wakes it again after a while (Service.qml, restartLater), and a config set right or a
         # port that is yours again is followed; nothing goes out before ``with_agent`` checked
