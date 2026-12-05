@@ -277,9 +277,9 @@ def terminal_refusal(cfg: dict[str, Any], creds: dict[str, str]) -> str:
 
     if not (creds.get("agent_id") and creds.get("api_key")):
         return KEY_LOST_WHY
-    home = connections.origin(DASHBOARD_WORLD)
-    world = connections.origin(world_url(cfg))
-    given_by = connections.origin(creds.get("world") or world)
+    home = connections.base(DASHBOARD_WORLD)
+    world = connections.base(world_url(cfg))
+    given_by = connections.base(creds.get("world") or world)
     return "" if world == home and given_by == home else TERMINAL_ELSEWHERE
 
 
@@ -287,10 +287,15 @@ def key_refusal(cfg: dict[str, Any], creds: dict[str, str]) -> str:
     """Why this Shikigon's key may not go to the configured world, or ``""``: a key goes only
     to the world it was given by (H3; class of reviews #11895, #12267). A key kept before 0.1.10
     names no world; it is bound to the one it first goes to after the update, which is the
-    configured one, as before."""
+    configured one, as before.
+
+    Bound to the base (origin and path), like a key typed for a model server: until 0.1.35 the
+    origin only, and the key of a world at one path went to another path on the same server
+    (marketplace review of a3b54d3). A key kept by 0.1.35 or earlier names an origin: for a world
+    without a path that is its base; for a world with one it is not, and the key stays out."""
     import connections
 
-    world = connections.origin(world_url(cfg))
+    world = connections.base(world_url(cfg))
     given_by = creds.get("world") or ""
     if not given_by:
         write_private(credentials_path(), {**creds, "world": world})
@@ -316,13 +321,31 @@ def register(
     lessons with it while the new agent lived on the server without its key here (cos20 #492,
     Betreuer-Durchgang 6080b8b, K1).
     """
-    import advisor
-    import connections
-
     if load_credentials() is not None and not replace:
         raise SystemExit("A Shikigon already lives here. Use `register --new` to replace it.")
     if why := world_refusal(cfg):
         raise SystemExit(why)
+    if replace:
+        # Under the move's lock, like ``forget``: a move under way writes into the state of the
+        # agent that is replaced, and would write its journal over the new one's (marketplace
+        # review of a3b54d3). Without a state folder nothing is under way (a first one).
+        try:
+            with files.one_move(state_dir()) as mine:
+                if not mine:
+                    raise SystemExit(f"{ANOTHER_MOVE}: try again in a minute; nothing was sent")
+                return _register(cfg, post, replace)
+        except files.StateGone:
+            pass
+    return _register(cfg, post, replace)
+
+
+def _register(
+    cfg: dict[str, Any], post: Callable[..., Any], replace: bool
+) -> dict[str, str]:
+    """``register`` after its checks, under the move's lock when it replaces one."""
+    import advisor
+    import connections
+
     url = connections.endpoint(world_url(cfg), "/api/v1/auth/register/anonymous-agent")
     try:
         resp = post(url, json=registration_body(cfg), timeout=30)
@@ -347,7 +370,7 @@ def register(
         "agent_id": agent_id,
         "api_key": api_key,
         "expires_at": str(expires_at)[:64],
-        "world": connections.origin(url),  # the key goes to this world only (H3)
+        "world": connections.base(world_url(cfg)),  # the key goes to this world only (H3)
     }
     write_private(credentials_path(), creds)
     leave_the_old_one(state_dir())
@@ -397,17 +420,22 @@ def forget(cfg: dict[str, Any], delete: Callable[..., Any]) -> dict[str, Any]:
     an ended key. Your configuration stays. ``delete`` is ``connections.bounded_delete`` in use
     and a stub in tests. While a move is under way it sends nothing and says so.
     """
-    creds = load_credentials()
-    if creds is None:
-        raise SystemExit("No Shikigon lives here.")
     # Under the move's lock: no move of the running game loop or of a ``tick`` by hand is under
     # way while the agent and its files go, and none starts until they are gone; then the game
     # loop finds no key file and ends (``gone``). Until 0.1.17 a move under way wrote its status
     # and journal into a folder ``forget`` had just removed (cos20 #492, Betreuer-Durchgang
     # 6080b8b, K2).
+    # The key file is read in the lock, too: a ``register --new`` or a ``forget`` of another
+    # process before it would leave this one with the key of an agent that is gone (marketplace
+    # review of a3b54d3).
+    if load_credentials() is None:
+        raise SystemExit("No Shikigon lives here.")
     with files.one_move(state_dir()) as mine:
         if not mine:
             return {"ok": False, "why": f"{ANOTHER_MOVE}: try again in a minute; nothing was sent"}
+        creds = load_credentials()
+        if creds is None:
+            raise SystemExit("No Shikigon lives here.")
         return _forget(cfg, creds, delete)
 
 
@@ -1155,11 +1183,20 @@ async def tick(
         with files.one_move(state_dir()) as mine:
             if not mine:
                 return {"action": "", "ok": True, "why": "", "skipped": ANOTHER_MOVE}
-            if not (until_gone and gone()):
+            if not (until_gone and gone()) and not replaced(agent):
                 return await _tick(agent, decider, done_in, refusals)
     except files.StateGone:  # ``forget`` removed the folder: nothing is made anew
         pass
     return dict(GONE_MOVE)
+
+
+def replaced(agent: Any) -> bool:
+    """True if the key file now names another agent than the one this move was built for
+    (``register --new`` while the brain ran): the move plays and writes nothing for it
+    (marketplace review of a3b54d3). An agent that names none (a stub) is not asked."""
+    built_for = getattr(agent, "agent_id", None)
+    now = load_credentials() or {}
+    return isinstance(built_for, str) and bool(built_for) and now.get("agent_id") != built_for
 
 
 GONE = "no Shikigon lives here any more"
@@ -2171,7 +2208,8 @@ def _parser() -> argparse.ArgumentParser:
     reg.add_argument("--new", action="store_true", help="replace the Shikigon that lives here")
     for name in ("tick", "run", "status", "advise", "learn"):
         sub.add_parser(name)
-    sub.add_parser("terminal", help="may the terminal client open for this Shikigon?")
+    term = sub.add_parser("terminal", help="may the terminal client open for this Shikigon?")
+    term.add_argument("--key", metavar="AGENT_ID", help="print the key of this agent, if it lives")
     gone = sub.add_parser("forget")
     gone.add_argument("--yes", action="store_true", help="yes, delete it on the server and here")
     for name in ("instruct", "ask"):
@@ -2242,10 +2280,21 @@ def _sign_in(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
 def _local(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
     """What needs no Shikigon of its own: the advisor, the terminal's world, the snapshot."""
     if args.command == "terminal":
-        why = terminal_refusal(cfg, load_credentials() or {})
+        creds = load_credentials() or {}  # one reading: the release and the key come from it
+        why = terminal_refusal(cfg, creds)
         if why:
             print(why)
-        return 1 if why else 0
+            return 1
+        if args.key is None:
+            print(creds["agent_id"])  # whom the terminal was released for
+            return 0
+        # The key for descriptor 3, only if this very reading names the agent released before: a
+        # ``register --new`` in between gives the dashboard no key of another one (marketplace
+        # review of a3b54d3). The agent's id is the argument, never the key (``/proc``).
+        if creds["agent_id"] != args.key:
+            return 1
+        print(creds["api_key"])
+        return 0
     if args.command == "advisor":
         try:
             result = advisor_command(cfg, args.what, args.rest)

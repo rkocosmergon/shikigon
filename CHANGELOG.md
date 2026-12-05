@@ -2,6 +2,20 @@
 
 What changed for someone who uses Shikigon. Newest first.
 
+## 0.1.36 (2026-12-05)
+
+- **The world's key stays with the base address it was given by, path included.** Until 0.1.35 it
+  was bound to scheme, host and port only, and a world at one path gave its key to another path on
+  the same server. It is bound like the key of a model server now. A world without a path is not
+  affected; for one with a path, wake a new Shikigon (`register --new`). (marketplace review of a3b54d3)
+- **The terminal client gets the key of the agent it was released for.** The script read the key
+  file twice, and a `register --new` between the two gave the dashboard another agent's key. The
+  release names the agent; the key is given only by a reading of the file that names that agent.
+- **A new Shikigon and a removal agree with a move under way.** `register --new` is refused while
+  a move is under way and sends nothing, `forget` reads the key file inside the same lock, and a
+  move built for an agent that was replaced plays and writes nothing and ends the game loop.
+  (marketplace review of a3b54d3; guard `tests/test_betreuer_a3b54d3.py`)
+
 ## 0.1.35 (2026-12-04)
 
 - **An address with a `?` or a `#` is no address of an API.** The panel and the world's address
