@@ -1,6 +1,6 @@
 [project]
 name = "shikigon-brain"
-version = "0.1.38"
+version = "0.1.39"
 description = "Shikigon's brain: a Cosmergon agent that wants to play."
 requires-python = ">=3.11"
 license = { text = "MIT" }
@@ -65,7 +65,9 @@ dependencies = [
     #   a shot's trace is five points wide (cos20 #969, #831).
     # >=0.45.0: the 3D picture pre.12 (monsters move, a plague, a solar flare, a comet), a force
     #   field at the occupied bunk, a readable wait when a move is refused with HTTP 429 (cos20 #492).
-    "cosmergon-agent[dashboard]>=0.45.0",
+    # >=0.46.0: the 3D picture pre.13: sun and moon stand where they stand for the time and the
+    #   place (default Hamburg), walls, towers and figures cast shadows (cos20 #1039).
+    "cosmergon-agent[dashboard]>=0.46.0",
     # >=2.5.0: whatever the persona, the tree keeps what the agent owns: it guards a field of
     #   its own under claim, heals holes, buys a shield where the world offers one, never in
     #   the arena; it reads under_claim/hole_count, so it needs SDK >=0.38.0 (cos20 #624).

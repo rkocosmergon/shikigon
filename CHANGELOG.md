@@ -2,6 +2,14 @@
 
 What changed for someone who uses Shikigon. Newest first.
 
+## 0.1.39 (2026-12-05)
+
+- **Sun, moon and shadows in the 3D picture** (`cosmergon-pov` v0.1.0-pre.13). Sun and moon stand
+  where they stand for the time and the place, and walls, towers and figures cast their shadows
+  onto the floor, by night from the moon. The place is Hamburg unless you set `[pov] standort`
+  in `~/.cosmergon/config.toml` (a city such as `berlin` or `"lat,lon"`). After the update run
+  `cosmergon --install-view` once in the plugin's environment. (Cosmergon terminal 0.46.0)
+
 ## 0.1.38 (2026-12-05)
 
 - **The 3D picture is `cosmergon-pov` v0.1.0-pre.12.** Monsters move, and a plague, a solar flare
