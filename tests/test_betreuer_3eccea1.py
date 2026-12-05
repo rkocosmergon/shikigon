@@ -236,7 +236,7 @@ def test_b5_control_the_address_given_holds() -> None:
 def test_b5_the_client_starts_without_an_address(cfg: dict[str, Any]) -> None:
     """With a key: without one ``make_agent`` ends earlier, and the guard would hold on the old
     code (``no_world`` in #628 F9 did)."""
-    files.write_json(brain.credentials_path(), {"api_key": "k", "agent_id": "a"})
+    files.write_json(brain.credentials_path(), {"api_key": "k", "agent_id": "a", "world": "https://cosmergon.com:443"})
     assert brain.make_agent(cfg) is not None
 
 
@@ -251,7 +251,7 @@ def test_b5_register_forget_and_the_rules_ask_the_home_world(cfg: dict[str, Any]
     with contextlib.suppress(SystemExit):
         brain.register(cfg, call)
     brain.world_rules(cfg, call)
-    files.write_json(brain.credentials_path(), {"api_key": "k", "agent_id": "a"})
+    files.write_json(brain.credentials_path(), {"api_key": "k", "agent_id": "a", "world": "https://cosmergon.com:443"})
     brain.forget(cfg, call)
     assert len(asked) == 3 and all(url.startswith(f"{HOME_WORLD}/") for url in asked), asked
 
