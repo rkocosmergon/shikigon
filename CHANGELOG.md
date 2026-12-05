@@ -2,6 +2,14 @@
 
 What changed for someone who uses Shikigon. Newest first.
 
+## 0.1.37 (2026-12-05)
+
+- **A key kept before 0.1.10 goes nowhere.** It names no world; until 0.1.36 it was bound to the
+  world that was set when it was first used, and a player who had moved the world before the
+  update sent it to another server unasked. The brain and the terminal client refuse it with a
+  sentence and send nothing; wake a new Shikigon (`register --new`). (marketplace review of 4151dca;
+  guard `tests/test_betreuer_4151dca.py`)
+
 ## 0.1.36 (2026-12-05)
 
 - **The world's key stays with the base address it was given by, path included.** Until 0.1.35 it

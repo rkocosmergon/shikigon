@@ -147,6 +147,8 @@ def load_credentials() -> dict[str, str] | None:
 
 
 KEY_LOST_WHY = "its key file cannot be read: wake a new one"
+KEY_NO_WORLD = ("this Shikigon's key was kept by a version before 0.1.10 and names no world: "
+                "register a new Shikigon (register --new)")
 
 
 def key_lost(creds: dict[str, str] | None) -> bool:
@@ -272,22 +274,27 @@ def terminal_refusal(cfg: dict[str, Any], creds: dict[str, str]) -> str:
     hands no address over as an argument, §1b) and without this brain's port check. Until 0.1.12
     it got the key of a Shikigon from any world and sent it to cosmergon.com. It opens only for
     a Shikigon of that world, so the key goes nowhere it was not given. A key file it cannot read
-    is said in a sentence, not in a traceback of the script that hands the key over."""
+    is said in a sentence, not in a traceback of the script that hands the key over. Until 0.1.36
+    a key without a world took the configured one; it names none and opens nothing now
+    (marketplace review of 4151dca)."""
     import connections
 
     if not (creds.get("agent_id") and creds.get("api_key")):
         return KEY_LOST_WHY
     home = connections.base(DASHBOARD_WORLD)
     world = connections.base(world_url(cfg))
-    given_by = connections.base(creds.get("world") or world)
+    if not creds.get("world"):
+        return KEY_NO_WORLD
+    given_by = connections.base(creds["world"])
     return "" if world == home and given_by == home else TERMINAL_ELSEWHERE
 
 
 def key_refusal(cfg: dict[str, Any], creds: dict[str, str]) -> str:
     """Why this Shikigon's key may not go to the configured world, or ``""``: a key goes only
     to the world it was given by (H3; class of reviews #11895, #12267). A key kept before 0.1.10
-    names no world; it is bound to the one it first goes to after the update, which is the
-    configured one, as before.
+    names no world and goes nowhere. Until 0.1.36 it was bound to the one it first went to after
+    the update, the configured one, and a player who had moved the world sent it to another server
+    unasked (marketplace review of 4151dca); ``register --new`` is the way out.
 
     Bound to the base (origin and path), like a key typed for a model server: until 0.1.35 the
     origin only, and the key of a world at one path went to another path on the same server
@@ -298,8 +305,7 @@ def key_refusal(cfg: dict[str, Any], creds: dict[str, str]) -> str:
     world = connections.base(world_url(cfg))
     given_by = creds.get("world") or ""
     if not given_by:
-        write_private(credentials_path(), {**creds, "world": world})
-        return ""
+        return KEY_NO_WORLD
     if given_by == world:
         return ""
     host = urllib.parse.urlsplit(given_by).hostname or given_by

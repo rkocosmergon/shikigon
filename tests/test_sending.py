@@ -240,7 +240,8 @@ async def test_a_move_after_the_models_answer_never_reaches_a_port_that_changed_
             return ("place_cells", {"field_id": "f", "preset": "block"})
 
     cfg = {"world": {"base_url": "http://127.0.0.1:8080"}, "brain": {"interval_s": 60}}
-    brain.write_private(brain.credentials_path(), {"agent_id": "a", "api_key": "AGENT-x:s"})
+    brain.write_private(brain.credentials_path(), {
+        "agent_id": "a", "api_key": "AGENT-x:s", "world": "http://127.0.0.1:8080"})
     said = await brain.with_agent(cfg, lambda agent: brain.tick(agent, Thinking()))
     assert seen == ["GET /api/v1/agents/a/state"], "only the look went out, the move did not"
     assert said["why"] == connections.NOT_OURS
@@ -248,7 +249,8 @@ async def test_a_move_after_the_models_answer_never_reaches_a_port_that_changed_
 
 def test_the_sdk_is_handed_the_check_of_the_moment_of_sending() -> None:
     cfg = {"world": {"base_url": "http://127.0.0.1:8080"}}
-    brain.write_private(brain.credentials_path(), {"agent_id": "a", "api_key": "AGENT-x:s"})
+    brain.write_private(brain.credentials_path(), {
+        "agent_id": "a", "api_key": "AGENT-x:s", "world": "http://127.0.0.1:8080"})
     agent = brain.make_agent(cfg)
     assert agent._send_check is brain.world_send_check
     assert agent._peer_check is not None
@@ -269,7 +271,7 @@ def test_the_worlds_connection_is_judged_by_the_peer_it_really_reached(
 
 @pytest.mark.parametrize(("world", "given_by", "opens"), [
     ("https://cosmergon.com", "https://cosmergon.com", True),
-    ("https://cosmergon.com", "", True),  # a key from before 0.1.10 names no world
+    ("https://cosmergon.com", "", False),  # a key from before 0.1.10 names no world
     ("http://127.0.0.1:8082", "http://127.0.0.1:8082", False),  # the terminal would go elsewhere
     ("https://cosmergon.com", "http://127.0.0.1:8082", False),  # a key of another world
 ])
@@ -281,7 +283,7 @@ def test_the_terminal_opens_only_for_a_shikigon_of_its_own_world(
     why = brain.terminal_refusal({"world": {"base_url": world}}, creds)
     assert (why == "") is opens
     if not opens:
-        assert why == brain.TERMINAL_ELSEWHERE
+        assert why == (brain.TERMINAL_ELSEWHERE if given_by else brain.KEY_NO_WORLD)
 
 
 # --- the class guard: every place that sends reads the port first -------------------------------
@@ -484,12 +486,13 @@ def test_the_worlds_key_goes_only_to_the_world_that_gave_it() -> None:
     brain.make_agent({"world": {"base_url": "https://world.test"}})  # its own world: fine
 
 
-def test_a_key_from_before_names_no_world_and_is_bound_to_the_one_it_goes_to_first() -> None:
+def test_a_key_from_before_names_no_world_and_goes_nowhere() -> None:
+    """Until 0.1.36 it was bound to the world it went to first (review of 4151dca)."""
     brain.write_private(brain.credentials_path(), {"agent_id": "a", "api_key": "AGENT-a:s"})
-    brain.make_agent({"world": {"base_url": "https://cosmergon.com"}})
-    assert brain.load_credentials()["world"] == "https://cosmergon.com:443"
-    with pytest.raises(SystemExit, match="cosmergon.com"):
-        brain.make_agent({"world": {"base_url": "https://other.test"}})
+    for url in ("https://cosmergon.com", "https://other.test"):
+        with pytest.raises(SystemExit, match="before 0.1.10"):
+            brain.make_agent({"world": {"base_url": url}})
+    assert "world" not in brain.load_credentials()
 
 
 # --- K6: an answer is read only up to its limit -------------------------------------------------

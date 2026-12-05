@@ -537,7 +537,8 @@ class Gone:
 
 
 def _living() -> None:
-    brain.write_private(brain.credentials_path(), {"agent_id": "a-1", "api_key": "its-key"})
+    brain.write_private(brain.credentials_path(), {
+        "agent_id": "a-1", "api_key": "its-key", "world": "https://world.test:443"})
     brain.journal({"at": 1, "action": "wait", "ok": True})
 
 

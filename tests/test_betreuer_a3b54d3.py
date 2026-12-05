@@ -80,11 +80,11 @@ def test_a1_the_terminal_opens_only_for_a_key_given_at_the_same_base() -> None:
     assert brain.terminal_refusal(HOME_CFG, other) != ""
 
 
-def test_a1_a_key_kept_before_0_1_10_binds_to_the_base() -> None:
+def test_a1_a_key_kept_before_0_1_10_goes_nowhere() -> None:
+    """Until 0.1.36 it was bound to the configured base; refused since (review of 4151dca)."""
     _lives({"agent_id": "a", "api_key": "AGENT-a:k"})
-    assert brain.key_refusal(CFG_A, brain.load_credentials() or {}) == ""
-    assert (brain.load_credentials() or {})["world"] == connections.base("https://w.example/a")
-    assert brain.key_refusal(CFG_B, brain.load_credentials() or {}) != ""
+    assert brain.key_refusal(CFG_A, brain.load_credentials() or {}) != ""
+    assert "world" not in (brain.load_credentials() or {})
 
 
 # ---------- 2: one reading for the release and the key ------------------------------------------

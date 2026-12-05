@@ -85,18 +85,18 @@ def test_no_config_is_written_into_the_folder_it_was_started_from(
     assert (started_elsewhere[0] / ".config" / "shikigon" / "shikigon.toml").exists()
 
 
-def test_an_old_key_is_bound_to_the_world_of_the_players_config(
+def test_an_old_key_is_not_bound_to_the_world_of_the_players_config(
     started_elsewhere: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A key kept before 0.1.10 names no world and is bound to the configured one (#613)."""
+    """A key kept before 0.1.10 names no world; until 0.1.36 it was bound to the configured one
+    (#613), refused since (marketplace review of 4151dca)."""
     monkeypatch.setenv("XDG_CONFIG_HOME", "")
     shikigon_brain.private_state()
     shikigon_brain.write_private(shikigon_brain.credentials_path(),
                                  {"agent_id": "a1", "api_key": "AGENT-old"})
     cfg = shikigon_brain.load_config()
-    assert shikigon_brain.key_refusal(cfg, shikigon_brain.load_credentials() or {}) == ""
-    world = (shikigon_brain.load_credentials() or {})["world"]
-    assert world == connections.origin("https://cosmergon.com"), world
+    assert shikigon_brain.key_refusal(cfg, shikigon_brain.load_credentials() or {}) != ""
+    assert "world" not in (shikigon_brain.load_credentials() or {})
 
 
 def test_control_an_absolute_config_home_is_taken(
