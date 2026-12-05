@@ -2,6 +2,14 @@
 
 What changed for someone who uses Shikigon. Newest first.
 
+## 0.1.38 (2026-12-05)
+
+- **The 3D picture is `cosmergon-pov` v0.1.0-pre.12.** Monsters move, and a plague, a solar flare
+  and a comet are drawn. New since terminal 0.43 as well: a force field at the occupied bunk, and
+  a readable wait when a move is refused with HTTP 429. Shikigon wakes the 3D picture only when
+  none is installed, so after the update run `cosmergon --install-view` once in the plugin's
+  environment to fetch the new program. (Cosmergon terminal 0.45.0)
+
 ## 0.1.37 (2026-12-05)
 
 - **A key kept before 0.1.10 goes nowhere.** It names no world; until 0.1.36 it was bound to the
