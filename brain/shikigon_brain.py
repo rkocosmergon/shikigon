@@ -323,8 +323,6 @@ def register(
     """
     if load_credentials() is not None and not replace:
         raise SystemExit("A Shikigon already lives here. Use `register --new` to replace it.")
-    if why := world_refusal(cfg):
-        raise SystemExit(why)
     if replace:
         # Under the move's lock, like ``forget``: a move under way writes into the state of the
         # agent that is replaced, and would write its journal over the new one's (marketplace
@@ -346,6 +344,8 @@ def _register(
     import advisor
     import connections
 
+    if why := world_refusal(cfg):  # the world's port is read before anything is sent (H9)
+        raise SystemExit(why)
     url = connections.endpoint(world_url(cfg), "/api/v1/auth/register/anonymous-agent")
     try:
         resp = post(url, json=registration_body(cfg), timeout=30)

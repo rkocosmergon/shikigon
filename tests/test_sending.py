@@ -419,7 +419,7 @@ def test_every_place_that_sends_reads_the_port_first() -> None:
     found = sending_functions()
     # One door for the brain's own calls since 0.1.13 (``exchange``): ``bounded_call`` and the
     # advisor's ``send`` go through it, so it is the place that must read the port first.
-    assert {"connections.py:exchange", "shikigon_brain.py:register",
+    assert {"connections.py:exchange", "shikigon_brain.py:_register",
             "shikigon_brain.py:make_agent"} <= set(found), sorted(found)
     assert all(found.values()), [where for where, ok in found.items() if not ok]
 
