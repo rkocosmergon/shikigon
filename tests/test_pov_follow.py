@@ -79,9 +79,22 @@ def renderer(at: Any = None, size: Any = None, ws: tuple[int, str] = (1, "1"),
     return client(REND_ADDR, pf.RENDERER_CLASS, REND, at, size, ws, **more)
 
 
-def monitors(active: int = 1, special: int = 0, scale: Any = 1.0) -> list[dict[str, Any]]:
-    return [{"id": 0, "scale": scale, "activeWorkspace": {"id": active, "name": str(active)},
-             "specialWorkspace": {"id": special, "name": "" if not special else "special:x"}}]
+def monitors(active: int = 1, special: int = 0, scale: Any = 1.0,
+             names: tuple[str, str] | None = None) -> list[dict[str, Any]]:
+    """Monitors as Hyprland up to 0.56 gives them: an ``id`` on every workspace, no ``address``."""
+    shown, extra = names or (str(active), "" if not special else "special:x")
+    return [{"id": 0, "scale": scale, "activeWorkspace": {"id": active, "name": shown},
+             "specialWorkspace": {"id": special, "name": extra}}]
+
+
+# Hyprland 0.57.2 as read on the Omarchy test device (08.12.2026, #1054): every workspace has an
+# ``address`` (the name requests use), only a numbered one an ``id``; a monitor that shows no
+# special workspace gives three empty strings.
+MONITORS_057 = [{"id": 0, "name": "eDP-1", "scale": 1,
+                 "activeWorkspace": {"address": "1", "id": 1, "type": "normal", "name": "1"},
+                 "specialWorkspace": {"address": "", "type": "", "name": ""}}]
+WS_057 = {"address": "1", "id": 1, "type": "normal", "name": "1"}
+PARKED_057 = {"address": pf.PARKING, "type": "special", "name": pf.PARKING}
 
 
 PARKED = (-98, pf.PARKING)
@@ -301,7 +314,7 @@ def test_the_terminal_on_a_shown_special_workspace_counts_as_shown() -> None:
     """Guards: ``or the monitor's shown special workspace`` of the rule; the name is the
     terminal's workspace."""
     special = (-99, "special:term")
-    mons = monitors(active=2, special=-99)
+    mons = monitors(active=2, special=-99, names=("2", "special:term"))
     got = decide([terminal(ws=special), renderer(ws=PARKED)], mons)
     assert got[0].startswith("[[BATCH]]" + HOME.replace('"1"', '"special:term"'))
 
@@ -481,17 +494,22 @@ def test_an_address_that_is_not_hex_is_never_used(address: Any) -> None:
 def test_a_workspace_name_outside_the_alphabet_is_never_sent() -> None:
     """Guards: the terminal's workspace name reaches a request only from ``[A-Za-z0-9:_-]``."""
     evil = '1"; os.exit(); "'
-    sent = decide([terminal(ws=(1, evil)), renderer(ws=PARKED)])
+    shown = monitors(names=(evil, ""))  # the terminal's workspace is the one shown
+    sent = decide([terminal(ws=(1, evil)), renderer(ws=PARKED)], shown)
     assert sent == [], "no name to bring it by: nothing"
-    assert all("os.exit" not in s for s in decide([terminal(ws=(1, evil)), renderer()]))
-    assert decide([terminal(ws=(1, "x" * 65)), renderer(ws=PARKED)]) == []
-    assert decide([terminal(ws=(1, "a-b_c:1")), renderer(ws=PARKED)])[0].count("a-b_c:1") == 1
+    assert all("os.exit" not in s for s in decide([terminal(ws=(1, evil)), renderer()], shown))
+    long = "x" * 65
+    assert decide([terminal(ws=(1, long)), renderer(ws=PARKED)], monitors(names=(long, ""))) == []
+    fine = monitors(names=("a-b_c:1", ""))
+    assert decide([terminal(ws=(1, "a-b_c:1")), renderer(ws=PARKED)], fine)[0].count(
+        "a-b_c:1") == 1
 
 
 @pytest.mark.parametrize("change", [
     {"at": [1.5, 2]}, {"at": [1]}, {"at": "0,0"}, {"size": [1, True]}, {"pid": "4300"},
     {"pid": None}, {"workspace": None}, {"workspace": {"id": "1", "name": "1"}},
-    {"workspace": {"id": 1}}, {"mapped": 1}, {"hidden": None}, {"monitor": 0.5},
+    {"workspace": {"id": 1}}, {"workspace": {"name": ""}}, {"workspace": {"address": 1}},
+    {"workspace": {"address": "", "name": "1"}}, {"mapped": 1}, {"hidden": None}, {"monitor": 0.5},
     {"fullscreen": "yes"}, {"class": None},
 ])
 def test_a_client_of_the_wrong_form_is_not_used(change: dict[str, Any]) -> None:
@@ -1417,3 +1435,33 @@ def test_the_summary_runs_as_a_program(tmp_path: Path) -> None:
                           check=False).returncode == 2
     trace.write_text("")
     assert subprocess.run([*cmd, str(trace)], capture_output=True, check=False).returncode == 1
+
+
+def test_hyprland_057_the_view_goes_over_its_area() -> None:
+    """Guards (#1054): with Hyprland 0.57 the monitor's special workspace has no ``id``; the
+    view is still put over its area."""
+    clients = [terminal(workspace=WS_057), renderer(at=[400, 250], size=[640, 400],
+                                                   workspace=WS_057)]
+    assert decide(clients, MONITORS_057) == ["[[BATCH]]" + RESIZE + ";" + MOVE]
+
+
+def test_hyprland_057_a_parked_view_is_seen_and_brought_back() -> None:
+    """Guards (#1054): a parked renderer's workspace has no ``id`` in 0.57; it is still the
+    renderer and comes back to the terminal's workspace."""
+    got = decide([terminal(workspace=WS_057), renderer(workspace=PARKED_057)], MONITORS_057)
+    assert got[0].startswith("[[BATCH]]" + HOME)
+
+
+def test_hyprland_057_a_parked_view_that_is_not_wanted_stays_parked() -> None:
+    """Guards (#1054): parked and not wanted: nothing, not a park request each second."""
+    place = pf.read_place(place_with(visible=False, col=0, row=0, cols=0, rows=0))
+    assert decide([terminal(workspace=WS_057), renderer(workspace=PARKED_057)], MONITORS_057,
+                  place=place) == []
+
+
+def test_hyprland_057_a_terminal_on_the_shown_special_workspace_counts_as_shown() -> None:
+    """Guards (#1054): the shown special workspace is found by its ``address``."""
+    term_ws = {"address": "special:term", "type": "special", "name": "special:term"}
+    mons = [{**MONITORS_057[0], "specialWorkspace": term_ws}]
+    got = decide([terminal(workspace=term_ws), renderer(workspace=PARKED_057)], mons)
+    assert got[0].startswith("[[BATCH]]" + HOME.replace('"1"', '"special:term"'))

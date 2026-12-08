@@ -216,8 +216,7 @@ class Win:
     pid: int
     at: tuple[int, int]
     size: tuple[int, int]
-    ws_id: int
-    ws_name: str
+    ws_name: str  # the workspace's key (``_ws_key``), never empty
     monitor: int
     fullscreen: bool  # real fullscreen (mode 2 or 3); a maximized window (mode 1) is not
     shown: bool  # mapped and not hidden
@@ -230,21 +229,33 @@ def _pair(value: Any) -> tuple[int, int] | None:
     return None
 
 
+def _ws_key(ws: Any) -> str | None:
+    """The key of a workspace as Hyprland gives it, or ``None`` if it is of another form.
+
+    The key is the name requests address it by: ``address`` from Hyprland 0.57 on, ``name``
+    before (0.57 added ``address`` and gives an ``id`` only to numbered workspaces, so a special
+    workspace has none). An ``id`` that is there must still be a whole number. The empty key is
+    "none": a monitor that shows no special workspace."""
+    if not isinstance(ws, dict) or ("id" in ws and not _whole(ws["id"], -2**31, 2**31)):
+        return None
+    key = ws["address"] if "address" in ws else ws.get("name")
+    return key if isinstance(key, str) else None
+
+
 def _win(raw: Any) -> Win | None:
     """A client as ``Win``, or ``None`` if a field is missing or of another type."""
     if not isinstance(raw, dict):
         return None
-    ws = raw.get("workspace")
+    ws = _ws_key(raw.get("workspace"))
     at, size = _pair(raw.get("at")), _pair(raw.get("size"))
     address, cls = raw.get("address"), raw.get("class")
-    if (not isinstance(ws, dict) or at is None or size is None or not isinstance(cls, str)
+    if (not ws or at is None or size is None or not isinstance(cls, str)
             or not _whole(raw.get("pid"), 0, 2**31) or not _whole(raw.get("monitor"), -1, 10_000)
-            or not _whole(ws.get("id"), -2**31, 2**31) or not isinstance(ws.get("name"), str)
             or not isinstance(raw.get("mapped"), bool) or not isinstance(raw.get("hidden"), bool)
             or not isinstance(raw.get("fullscreen"), int)):  # fmt: skip
         return None
     return Win(address if isinstance(address, str) and ADDRESS.fullmatch(address) else None,
-               cls, raw["pid"], at, size, ws["id"], ws["name"], raw["monitor"],
+               cls, raw["pid"], at, size, ws, raw["monitor"],
                _real_fullscreen(raw["fullscreen"]), raw["mapped"] and not raw["hidden"])
 
 
@@ -259,8 +270,8 @@ def _real_fullscreen(value: int) -> bool:
 
 @dataclass(frozen=True)
 class Screen:
-    active: int  # id of the shown workspace
-    special: int  # id of the shown special workspace, 0 if none
+    active: str  # key of the shown workspace (``_ws_key``), never empty
+    special: str  # key of the shown special workspace, empty if none
     scale: Fraction | None  # the monitor's scale; ``None`` if it is not a plausible number
 
 
@@ -269,12 +280,10 @@ def _screens(monitors: Any) -> dict[int, Screen]:
     for raw in monitors if isinstance(monitors, list) else []:
         if not isinstance(raw, dict):
             continue
-        active, special = raw.get("activeWorkspace"), raw.get("specialWorkspace")
-        scale = raw.get("scale")
-        if (_whole(raw.get("id"), -1, 10_000) and isinstance(active, dict)
-                and isinstance(special, dict) and _whole(active.get("id"), -2**31, 2**31)
-                and _whole(special.get("id"), -2**31, 2**31)):  # fmt: skip
-            found[raw["id"]] = Screen(active["id"], special["id"], _scale(scale))
+        active = _ws_key(raw.get("activeWorkspace"))
+        special = _ws_key(raw.get("specialWorkspace"))
+        if _whole(raw.get("id"), -1, 10_000) and active and special is not None:
+            found[raw["id"]] = Screen(active, special, _scale(raw.get("scale")))
     return found
 
 
@@ -354,16 +363,16 @@ def decide(place: Place, clients: Any, monitors: Any, pad: tuple[int, int, bool]
     if not renderers or screen is None or screen.scale is None:
         return []  # no monitor to read the scale from: nothing is tried
     rect: Rect | None = None
-    if (place.visible and term.shown and term.ws_id in (screen.active, screen.special)
-            and not any(w.fullscreen and w.shown and w.ws_id == term.ws_id
+    if (place.visible and term.shown and term.ws_name in (screen.active, screen.special)
+            and not any(w.fullscreen and w.shown and w.ws_name == term.ws_name
                         and w is not term and w not in renderers for w in wins)):  # fmt: skip
         rect = target(place, term.at, term.size, pad, screen.scale)
     ws_name = term.ws_name if WORKSPACE.fullmatch(term.ws_name) else None
     commands: list[str] = []
     for win in renderers:
-        if rect is not None and ws_name is None and win.ws_id != term.ws_id:
+        if rect is not None and ws_name is None and win.ws_name != term.ws_name:
             continue  # on another workspace than the terminal and no name to bring it by
-        commands += _commands(win, rect, ws_name if win.ws_id != term.ws_id else None)
+        commands += _commands(win, rect, ws_name if win.ws_name != term.ws_name else None)
     if len(commands) > 1:
         return ["[[BATCH]]" + ";".join(commands)]
     return commands
