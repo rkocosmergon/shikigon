@@ -73,10 +73,17 @@ WATCHED = frozenset({
     "changefloatingmode", "activewindowv2", "activespecial", "configreloaded",
     "monitoradded", "monitorremoved",
 })
+# The renderer's window has no title bar: Omarchy loads the plugin hyprbars (since its update
+# with Hyprland 0.57), whose bar would stand above the window and over the dashboard's frame.
+# Hyprland refuses a rule with a field of a plugin that is not loaded, so the second rule is
+# set only where hyprbars is; both go in one ``eval`` and one answer.
+RENDERER_MATCH = 'match = { class = "^com\\\\.cosmergon\\\\.pov$" }'
 RULE = (
-    'eval hl.window_rule({ match = { class = "^com\\\\.cosmergon\\\\.pov$" }, float = true, '
+    f"eval hl.window_rule({{ {RENDERER_MATCH}, float = true, "
     "no_focus = true, no_initial_focus = true, border_size = 0, no_shadow = true, "
-    "no_anim = true })"
+    "no_anim = true }) "
+    "if hl.plugin and hl.plugin.hyprbars then "
+    f'hl.window_rule({{ {RENDERER_MATCH}, ["hyprbars:no_bar"] = true }}) end'
 )
 SCALE_RANGE = (0.5, 4.0)  # a monitor scale outside this is not followed
 TRACE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")

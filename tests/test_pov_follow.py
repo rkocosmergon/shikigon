@@ -1465,3 +1465,13 @@ def test_hyprland_057_a_terminal_on_the_shown_special_workspace_counts_as_shown(
     mons = [{**MONITORS_057[0], "specialWorkspace": term_ws}]
     got = decide([terminal(workspace=term_ws), renderer(workspace=PARKED_057)], mons)
     assert got[0].startswith("[[BATCH]]" + HOME.replace('"1"', '"special:term"'))
+
+
+def test_the_rule_takes_the_title_bar_away_only_where_hyprbars_is() -> None:
+    """Guards (#1054): Omarchy loads hyprbars since its Hyprland 0.57 update; its bar stood above
+    the renderer over the dashboard's frame. Hyprland refuses a rule field of a plugin that is
+    not loaded, so the bar's rule stands behind the plugin's presence, for the same window."""
+    first, _, rest = pf.RULE.partition(" if hl.plugin and hl.plugin.hyprbars then ")
+    assert first.startswith("eval hl.window_rule(") and "hyprbars" not in first
+    assert rest == f'hl.window_rule({{ {pf.RENDERER_MATCH}, ["hyprbars:no_bar"] = true }}) end'
+    assert pf.RENDERER_MATCH in first
