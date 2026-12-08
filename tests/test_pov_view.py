@@ -162,7 +162,7 @@ def test_the_lock_holds_the_sdk_with_the_view_and_the_versions_agree() -> None:
     assert re.search(r"^websockets==", locked, re.MULTILINE)
     assert not (ROOT / "requirements.pov.lock").exists()
     manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
-    assert manifest["version"] == project["version"] == "0.1.39"
+    assert manifest["version"] == project["version"] == "0.1.40"
 
 
 def test_the_terminal_lets_the_picture_open_only_over_the_view() -> None:

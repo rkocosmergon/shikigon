@@ -2,6 +2,15 @@
 
 What changed for someone who uses Shikigon. Newest first.
 
+## 0.1.40 (2026-12-08)
+
+- **The 3D picture lies over its area again with Hyprland 0.57.** Since Hyprland 0.57 a special
+  workspace has no number any more, and the picture's window stayed where it opened, over the
+  middle of the terminal. Workspaces are now known by their name, under the old and the new
+  Hyprland. Nothing to do after the update.
+- **No title bar above the 3D picture** where Omarchy loads the plugin hyprbars: its bar stood
+  over the frame of the terminal's area.
+
 ## 0.1.39 (2026-12-05)
 
 - **Sun, moon and shadows in the 3D picture** (`cosmergon-pov` v0.1.0-pre.13). Sun and moon stand
